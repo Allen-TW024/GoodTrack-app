@@ -14,18 +14,29 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   const handleLogin = async () => {
     setIsLoading(true);
     try {
-      // Fetch user info from Replit Auth
-      const response = await fetch('/__replauthuser');
-      if (response.ok) {
-        const userData = await response.json();
-        if (userData && userData.id) {
-          onLogin(userData);
+      // Check if we're in a web environment
+      if (typeof window !== 'undefined') {
+        // Fetch user info from Replit Auth
+        const response = await fetch('/__replauthuser');
+        if (response.ok) {
+          const userData = await response.json();
+          if (userData && userData.id) {
+            onLogin(userData);
+          } else {
+            // User not authenticated, trigger Replit Auth
+            loginWithReplit();
+          }
         } else {
-          // User not authenticated, trigger Replit Auth
           loginWithReplit();
         }
       } else {
-        loginWithReplit();
+        // For mobile/native environments, show demo user
+        Alert.alert('Demo Mode', 'Running in demo mode with sample data');
+        onLogin({
+          id: 'demo-user',
+          name: 'Demo User',
+          email: 'demo@example.com'
+        });
       }
     } catch (error) {
       console.error('Login error:', error);
@@ -36,28 +47,30 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   };
 
   const loginWithReplit = () => {
-    const h = 500;
-    const w = 350;
-    const left = (window.screen.width / 2) - (w / 2);
-    const top = (window.screen.height / 2) - (h / 2);
+    if (typeof window !== 'undefined') {
+      const h = 500;
+      const w = 350;
+      const left = (window.screen.width / 2) - (w / 2);
+      const top = (window.screen.height / 2) - (h / 2);
 
-    const authWindow = window.open(
-      `https://replit.com/auth_with_repl_site?domain=${window.location.host}`,
-      '_blank',
-      `modal=yes, toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=no, resizable=no, copyhistory=no, width=${w}, height=${h}, top=${top}, left=${left}`
-    );
+      const authWindow = window.open(
+        `https://replit.com/auth_with_repl_site?domain=${window.location.host}`,
+        '_blank',
+        `modal=yes, toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=no, resizable=no, copyhistory=no, width=${w}, height=${h}, top=${top}, left=${left}`
+      );
 
-    const authComplete = (e: MessageEvent) => {
-      if (e.data !== 'auth_complete') {
-        return;
-      }
-      window.removeEventListener('message', authComplete);
-      authWindow?.close();
-      // Retry getting user info after auth
-      handleLogin();
-    };
+      const authComplete = (e: MessageEvent) => {
+        if (e.data !== 'auth_complete') {
+          return;
+        }
+        window.removeEventListener('message', authComplete);
+        authWindow?.close();
+        // Retry getting user info after auth
+        handleLogin();
+      };
 
-    window.addEventListener('message', authComplete);
+      window.addEventListener('message', authComplete);
+    }
   };
 
   return (

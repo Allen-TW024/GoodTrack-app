@@ -10,7 +10,8 @@
     "web": "expo start --web",
     "test": "jest --watchAll",
     "lint": "expo lint",
-    "init-db": "node ./scripts/initializeDatabase.js"
+    "init-db": "node ./scripts/initializeDatabase.js",
+    "setup-demo": "node ./scripts/setupDemoData.js"
   },
   "jest": {
     "preset": "jest-expo"

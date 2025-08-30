@@ -1,223 +1,205 @@
 
-import { Client, Pool } from 'pg';
+import axios from 'axios';
 
-// Database connection configuration
-const getDatabaseConfig = () => {
-  const databaseUrl = process.env.DATABASE_URL;
-  if (!databaseUrl) {
-    throw new Error('DATABASE_URL environment variable is not set');
+// Replit Database configuration
+const getDatabaseURL = () => {
+  const replitDbUrl = process.env.REPLIT_DB_URL;
+  if (!replitDbUrl) {
+    throw new Error('REPLIT_DB_URL environment variable is not set');
   }
-  
-  // Use connection pooler for better performance
-  const poolUrl = databaseUrl.replace('.us-east-2', '-pooler.us-east-2');
-  return poolUrl;
+  return replitDbUrl;
 };
 
-// Create connection pool
-export const pool = new Pool({
-  connectionString: getDatabaseConfig(),
-  max: 10,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 2000,
-});
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  created_at: string;
+}
 
-// Database utility functions
+export interface Holding {
+  id: string;
+  user_id: string;
+  symbol: string;
+  shares: number;
+  average_cost: number;
+  market: 'US' | 'TW';
+  created_at: string;
+}
+
+export interface StockPrice {
+  symbol: string;
+  price: number;
+  currency: string;
+  last_updated: string;
+}
+
 export class DatabaseManager {
-  // Initialize database with schema
-  static async initializeDatabase() {
-    const client = await pool.connect();
-    try {
-      // Read and execute schema
-      const fs = require('fs');
-      const path = require('path');
-      const schemaPath = path.join(__dirname, '..', 'database', 'schema.sql');
-      const schema = fs.readFileSync(schemaPath, 'utf8');
-      await client.query(schema);
-      console.log('Database initialized successfully');
-    } catch (error) {
-      console.error('Error initializing database:', error);
-      throw error;
-    } finally {
-      client.release();
-    }
-  }
+  private static dbUrl = getDatabaseURL();
 
-  // Create or get user
-  static async createOrGetUser(replitUserId: string, username: string, email?: string) {
-    const client = await pool.connect();
+  // User methods
+  static async createOrGetUser(userId: string, name: string, email: string): Promise<User> {
     try {
-      // Check if user exists
-      const existingUser = await client.query(
-        'SELECT * FROM users WHERE replit_user_id = $1',
-        [replitUserId]
-      );
-
-      if (existingUser.rows.length > 0) {
-        return existingUser.rows[0];
+      // Try to get existing user first
+      const existingUser = await this.getUser(userId);
+      if (existingUser) {
+        return existingUser;
       }
 
       // Create new user
-      const newUser = await client.query(
-        'INSERT INTO users (replit_user_id, username, email) VALUES ($1, $2, $3) RETURNING *',
-        [replitUserId, username, email]
-      );
+      const user: User = {
+        id: userId,
+        name,
+        email,
+        created_at: new Date().toISOString()
+      };
 
-      // Create demo portfolio for new user
-      await this.createDemoPortfolio(newUser.rows[0].id, client);
-
-      return newUser.rows[0];
-    } finally {
-      client.release();
+      await axios.post(`${this.dbUrl}/users:${userId}`, user);
+      return user;
+    } catch (error) {
+      console.error('Error creating/getting user:', error);
+      throw error;
     }
   }
 
-  // Create demo portfolio
-  static async createDemoPortfolio(userId: number, client?: any) {
-    const useClient = client || await pool.connect();
-    const shouldRelease = !client;
-
+  static async getUser(userId: string): Promise<User | null> {
     try {
-      // Add TSMC (Taiwan) and AAPL (US) to demo portfolio
-      await useClient.query(
-        'INSERT INTO holdings (user_id, symbol, quantity, purchase_price) VALUES ($1, $2, $3, $4)',
-        [userId, '2330.TW', 1, 500] // 1 share of TSMC at 500 TWD
-      );
+      const response = await axios.get(`${this.dbUrl}/users:${userId}`);
+      return response.data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 404) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  // Holdings methods
+  static async getUserHoldings(userId: string): Promise<Holding[]> {
+    try {
+      const response = await axios.get(`${this.dbUrl}/holdings:${userId}`);
+      return response.data || [];
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 404) {
+        return [];
+      }
+      throw error;
+    }
+  }
+
+  static async addHolding(holding: Omit<Holding, 'id' | 'created_at'>): Promise<Holding> {
+    try {
+      const newHolding: Holding = {
+        ...holding,
+        id: `${holding.user_id}:${holding.symbol}:${Date.now()}`,
+        created_at: new Date().toISOString()
+      };
+
+      await axios.post(`${this.dbUrl}/holding:${newHolding.id}`, newHolding);
+      return newHolding;
+    } catch (error) {
+      console.error('Error adding holding:', error);
+      throw error;
+    }
+  }
+
+  static async updateHolding(holdingId: string, updates: Partial<Holding>): Promise<void> {
+    try {
+      await axios.patch(`${this.dbUrl}/holding:${holdingId}`, updates);
+    } catch (error) {
+      console.error('Error updating holding:', error);
+      throw error;
+    }
+  }
+
+  static async deleteHolding(holdingId: string): Promise<void> {
+    try {
+      await axios.delete(`${this.dbUrl}/holding:${holdingId}`);
+    } catch (error) {
+      console.error('Error deleting holding:', error);
+      throw error;
+    }
+  }
+
+  // Stock price caching methods
+  static async cacheStockPrice(symbol: string, price: number, currency: string): Promise<void> {
+    try {
+      const stockPrice: StockPrice = {
+        symbol,
+        price,
+        currency,
+        last_updated: new Date().toISOString()
+      };
+
+      await axios.post(`${this.dbUrl}/price:${symbol}`, stockPrice);
+    } catch (error) {
+      console.error('Error caching stock price:', error);
+      throw error;
+    }
+  }
+
+  static async getCachedStockPrice(symbol: string): Promise<StockPrice | null> {
+    try {
+      const response = await axios.get(`${this.dbUrl}/price:${symbol}`);
+      const stockPrice = response.data;
       
-      await useClient.query(
-        'INSERT INTO holdings (user_id, symbol, quantity, purchase_price) VALUES ($1, $2, $3, $4)',
-        [userId, 'AAPL', 1, 150] // 1 share of AAPL at 150 USD
-      );
-    } finally {
-      if (shouldRelease) {
-        useClient.release();
+      // Check if price is fresh (less than 15 minutes old)
+      const lastUpdated = new Date(stockPrice.last_updated);
+      const now = new Date();
+      const timeDiff = now.getTime() - lastUpdated.getTime();
+      const fifteenMinutes = 15 * 60 * 1000;
+
+      if (timeDiff > fifteenMinutes) {
+        return null; // Price is stale
       }
-    }
-  }
 
-  // Get user holdings
-  static async getUserHoldings(userId: number) {
-    const client = await pool.connect();
-    try {
-      const result = await client.query(
-        'SELECT * FROM holdings WHERE user_id = $1 ORDER BY symbol',
-        [userId]
-      );
-      return result.rows;
-    } finally {
-      client.release();
-    }
-  }
-
-  // Add or update holding
-  static async upsertHolding(userId: number, symbol: string, quantity: number, purchasePrice?: number) {
-    const client = await pool.connect();
-    try {
-      const existingHolding = await client.query(
-        'SELECT * FROM holdings WHERE user_id = $1 AND symbol = $2',
-        [userId, symbol]
-      );
-
-      if (existingHolding.rows.length > 0) {
-        // Update existing holding
-        const result = await client.query(
-          'UPDATE holdings SET quantity = $3, purchase_price = COALESCE($4, purchase_price), updated_at = CURRENT_TIMESTAMP WHERE user_id = $1 AND symbol = $2 RETURNING *',
-          [userId, symbol, quantity, purchasePrice]
-        );
-        return result.rows[0];
-      } else {
-        // Insert new holding
-        const result = await client.query(
-          'INSERT INTO holdings (user_id, symbol, quantity, purchase_price) VALUES ($1, $2, $3, $4) RETURNING *',
-          [userId, symbol, quantity, purchasePrice]
-        );
-        return result.rows[0];
+      return stockPrice;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 404) {
+        return null;
       }
-    } finally {
-      client.release();
+      throw error;
     }
   }
 
-  // Delete holding
-  static async deleteHolding(userId: number, symbol: string) {
-    const client = await pool.connect();
+  // Exchange rate methods
+  static async cacheExchangeRate(fromCurrency: string, toCurrency: string, rate: number): Promise<void> {
     try {
-      await client.query(
-        'DELETE FROM holdings WHERE user_id = $1 AND symbol = $2',
-        [userId, symbol]
-      );
-    } finally {
-      client.release();
+      const exchangeRate = {
+        from_currency: fromCurrency,
+        to_currency: toCurrency,
+        rate,
+        last_updated: new Date().toISOString()
+      };
+
+      await axios.post(`${this.dbUrl}/exchange:${fromCurrency}:${toCurrency}`, exchangeRate);
+    } catch (error) {
+      console.error('Error caching exchange rate:', error);
+      throw error;
     }
   }
 
-  // Clear all holdings for user
-  static async clearUserHoldings(userId: number) {
-    const client = await pool.connect();
-    try {
-      await client.query(
-        'DELETE FROM holdings WHERE user_id = $1',
-        [userId]
-      );
-    } finally {
-      client.release();
-    }
-  }
-
-  // Cache stock price
-  static async cacheStockPrice(symbol: string, price: number, currency: string) {
-    const client = await pool.connect();
-    try {
-      await client.query(`
-        INSERT INTO stock_prices (symbol, price, currency, last_updated) 
-        VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
-        ON CONFLICT (symbol) 
-        DO UPDATE SET price = $2, currency = $3, last_updated = CURRENT_TIMESTAMP
-      `, [symbol, price, currency]);
-    } finally {
-      client.release();
-    }
-  }
-
-  // Get cached stock price
-  static async getCachedStockPrice(symbol: string) {
-    const client = await pool.connect();
-    try {
-      const result = await client.query(
-        'SELECT * FROM stock_prices WHERE symbol = $1 AND last_updated > NOW() - INTERVAL \'15 minutes\'',
-        [symbol]
-      );
-      return result.rows[0] || null;
-    } finally {
-      client.release();
-    }
-  }
-
-  // Cache exchange rate
-  static async cacheExchangeRate(fromCurrency: string, toCurrency: string, rate: number) {
-    const client = await pool.connect();
-    try {
-      await client.query(`
-        INSERT INTO exchange_rates (from_currency, to_currency, rate, last_updated) 
-        VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
-        ON CONFLICT (from_currency, to_currency) 
-        DO UPDATE SET rate = $3, last_updated = CURRENT_TIMESTAMP
-      `, [fromCurrency, toCurrency, rate]);
-    } finally {
-      client.release();
-    }
-  }
-
-  // Get cached exchange rate
   static async getCachedExchangeRate(fromCurrency: string, toCurrency: string) {
-    const client = await pool.connect();
     try {
-      const result = await client.query(
-        'SELECT * FROM exchange_rates WHERE from_currency = $1 AND to_currency = $2 AND last_updated > NOW() - INTERVAL \'1 hour\'',
-        [fromCurrency, toCurrency]
-      );
-      return result.rows[0] || null;
-    } finally {
-      client.release();
+      const response = await axios.get(`${this.dbUrl}/exchange:${fromCurrency}:${toCurrency}`);
+      const exchangeRate = response.data;
+      
+      // Check if rate is fresh (less than 1 hour old)
+      const lastUpdated = new Date(exchangeRate.last_updated);
+      const now = new Date();
+      const timeDiff = now.getTime() - lastUpdated.getTime();
+      const oneHour = 60 * 60 * 1000;
+
+      if (timeDiff > oneHour) {
+        return null; // Rate is stale
+      }
+
+      return exchangeRate;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 404) {
+        return null;
+      }
+      throw error;
     }
   }
 }
