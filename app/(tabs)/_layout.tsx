@@ -34,10 +34,30 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="add-transaction"
+        options={{
+          title: 'Add Stock',
+          tabBarIcon: ({ color, focused }) => (
+            <IconSymbol size={28} name={focused ? 'plus.circle.fill' : 'plus.circle'} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="holdings"
+        options={{
+          title: 'Holdings',
+          tabBarIcon: ({ color, focused }) => (
+            <IconSymbol size={28} name={focused ? 'list.bullet' : 'list.bullet'} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="explore"
         options={{
           title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <IconSymbol size={28} name={focused ? 'paperplane.fill' : 'paperplane'} color={color} />
+          ),
         }}
       />
     </Tabs>
