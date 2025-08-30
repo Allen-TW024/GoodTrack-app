@@ -1,96 +1,81 @@
 import React from 'react';
-import { View, StyleSheet, Dimensions, Text } from 'react-native';
+import { View, StyleSheet, Dimensions } from 'react-native';
+import { ThemedText } from '@/components/ThemedText';
 
 interface PieChartData {
-  x: string;
-  y: number;
+  symbol: string;
+  value: number;
+  percentage: number;
 }
 
 interface PortfolioPieChartProps {
   data: PieChartData[];
-  width?: number;
-  height?: number;
 }
 
-const { width: screenWidth } = Dimensions.get('window');
+export const PortfolioPieChart: React.FC<PortfolioPieChartProps> = ({ data }) => {
+  const colors = ['#007AFF', '#34C759', '#FF9500', '#FF3B30', '#AF52DE', '#00C7BE'];
 
-// Simple pie chart implementation using basic React Native components
-export default function PortfolioPieChart({ 
-  data, 
-  width = screenWidth - 40, 
-  height = 300 
-}: PortfolioPieChartProps) {
-  const total = data.reduce((sum, item) => sum + item.y, 0);
-
-  // Generate colors for each segment
-  const colors = [
-    '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', 
-    '#FECA57', '#FF9FF3', '#54A0FF', '#5F27CD'
-  ];
+  if (data.length === 0) {
+    return (
+      <View style={styles.container}>
+        <ThemedText style={styles.emptyText}>No data to display</ThemedText>
+      </View>
+    );
+  }
 
   return (
-    <View style={[styles.container, { width, height }]}>
-      <Text style={styles.title}>Portfolio Distribution</Text>
+    <View style={styles.container}>
+      <ThemedText type="subtitle" style={styles.title}>
+        Portfolio Allocation
+      </ThemedText>
       <View style={styles.legendContainer}>
-        {data.map((item, index) => {
-          const percentage = ((item.y / total) * 100).toFixed(1);
-          return (
-            <View key={item.x} style={styles.legendItem}>
-              <View 
-                style={[
-                  styles.legendColor, 
-                  { backgroundColor: colors[index % colors.length] }
-                ]} 
-              />
-              <Text style={styles.legendText}>
-                {item.x}: {percentage}%
-              </Text>
-            </View>
-          );
-        })}
+        {data.map((item, index) => (
+          <View key={item.symbol} style={styles.legendItem}>
+            <View
+              style={[
+                styles.colorBox,
+                { backgroundColor: colors[index % colors.length] }
+              ]}
+            />
+            <ThemedText style={styles.legendText}>
+              {item.symbol}: {item.percentage.toFixed(1)}%
+            </ThemedText>
+          </View>
+        ))}
       </View>
     </View>
   );
-}
+};
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
+    padding: 16,
+    backgroundColor: 'white',
+    borderRadius: 12,
+    marginVertical: 8,
   },
   title: {
-    fontSize: 18,
-    fontWeight: 'bold',
     textAlign: 'center',
-    marginBottom: 20,
-    color: '#333',
+    marginBottom: 16,
   },
   legendContainer: {
-    flex: 1,
-    justifyContent: 'center',
+    gap: 8,
   },
   legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 8,
+    gap: 8,
   },
-  legendColor: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    marginRight: 10,
+  colorBox: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
   },
   legendText: {
-    fontSize: 16,
-    color: '#666',
+    fontSize: 14,
+  },
+  emptyText: {
+    textAlign: 'center',
+    opacity: 0.6,
   },
 });
