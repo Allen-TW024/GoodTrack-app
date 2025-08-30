@@ -21,13 +21,19 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({ children }) => {
 
   const checkAuthStatus = async () => {
     try {
-      const response = await fetch('/__replauthuser');
-      if (response.ok) {
-        const userData = await response.json();
-        if (userData && userData.id) {
-          await handleUserLogin(userData);
-          setIsAuthenticated(true);
+      // Check if we're in a web environment and have access to window
+      if (typeof window !== 'undefined') {
+        const response = await fetch('/__replauthuser');
+        if (response.ok) {
+          const userData = await response.json();
+          if (userData && userData.id) {
+            await handleUserLogin(userData);
+            setIsAuthenticated(true);
+          }
         }
+      } else {
+        // For mobile/native environments, we'll need a different auth approach
+        console.log('Mobile environment detected - Replit Auth not available');
       }
     } catch (error) {
       console.error('Auth check error:', error);

@@ -10,7 +10,8 @@
     "web": "expo start --web",
     "test": "jest --watchAll",
     "lint": "expo lint",
-    "init-db": "node ./scripts/initializeDatabase.js"
+    "init-db": "node ./scripts/initializeDatabase.js",
+    "setup-demo": "node ./scripts/setupDemoData.js"
   },
   "jest": {
     "preset": "jest-expo"
@@ -20,6 +21,7 @@
     "@react-navigation/bottom-tabs": "^7.3.10",
     "@react-navigation/elements": "^2.3.8",
     "@react-navigation/native": "^7.1.6",
+    "@shopify/react-native-skia": "^2.2.6",
     "@types/pg": "^8.15.5",
     "axios": "^1.11.0",
     "expo": "~53.0.9",
