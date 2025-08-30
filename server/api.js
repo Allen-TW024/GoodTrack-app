@@ -4,11 +4,6 @@ const cors = require('cors');
 const { ServerDatabaseManager } = require('./database');
 
 const app = express();
-const express = require('express');
-const cors = require('cors');
-const { ServerDatabaseManager } = require('./database');
-
-const app = express();
 const PORT = process.env.PORT || 3001;
 
 // Middleware
@@ -54,35 +49,6 @@ app.get('/api/users/:userId/holdings', async (req, res) => {
     console.error('Error getting holdings:', error);
     res.status(500).json({ error: 'Failed to get holdings' });
   }
-});
-
-app.post('/api/holdings', async (req, res) => {
-  try {
-    const { user_id, symbol, quantity, purchase_price } = req.body;
-    const holding = await ServerDatabaseManager.addHolding(user_id, symbol, quantity, purchase_price);
-    res.json(holding);
-  } catch (error) {
-    console.error('Error creating holding:', error);
-    res.status(500).json({ error: 'Failed to create holding' });
-  }
-});
-
-app.put('/api/holdings/:id', async (req, res) => {
-  try {
-    const { quantity, purchase_price } = req.body;
-    // For now, we'll implement a simple update
-    // In a real app, you'd have an updateHolding method in ServerDatabaseManager
-    res.json({ message: 'Update not implemented yet' });
-  } catch (error) {
-    console.error('Error updating holding:', error);
-    res.status(500).json({ error: 'Failed to update holding' });
-  }
-});
-
-// Start the server
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 API Server running on port ${PORT}`);
-  console.log(`📊 Health check: http://localhost:${PORT}/health`);
 });
 
 app.post('/api/users/:userId/holdings', async (req, res) => {
