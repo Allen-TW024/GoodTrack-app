@@ -1,167 +1,104 @@
-
 import React from 'react';
-import { View, StyleSheet, Dimensions, ScrollView } from 'react-native';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+import { View, StyleSheet, Dimensions, Text, ScrollView } from 'react-native';
 
-interface Holding {
-  symbol: string;
-  valueInTWD: number;
-  changePercent?: number;
-  currentPrice?: number;
-  quantity: number;
+interface BarChartData {
+  x: string;
+  y: number;
 }
 
 interface HoldingsBarChartProps {
-  holdings: Holding[];
+  data: BarChartData[];
+  width?: number;
+  height?: number;
 }
 
-const { width } = Dimensions.get('window');
+const { width: screenWidth } = Dimensions.get('window');
 
-export const HoldingsBarChart: React.FC<HoldingsBarChartProps> = ({ holdings }) => {
-  const chartWidth = Math.max(width - 40, holdings?.length * 60 || 300);
-  if (!holdings.length) {
-    return (
-      <ThemedView style={styles.container}>
-        <ThemedText style={styles.title}>Holdings Overview</ThemedText>
-        <View style={styles.emptyState}>
-          <ThemedText style={styles.emptyText}>No holdings to display</ThemedText>
-        </View>
-      </ThemedView>
-    );
-  }
-
-  const maxValue = Math.max(...holdings.map(h => h.valueInTWD));
-  const chartHeight = 200;
+export default function HoldingsBarChart({ 
+  data, 
+  width = screenWidth - 40, 
+  height = 300 
+}: HoldingsBarChartProps) {
+  const maxValue = Math.max(...data.map(item => item.y));
 
   return (
-    <ThemedView style={styles.container}>
-      <ThemedText style={styles.title}>Holdings Overview</ThemedText>
-      
+    <View style={[styles.container, { width, height }]}>
+      <Text style={styles.title}>Holdings Value</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={[styles.chartContainer, { width: chartWidth }]}>
-          <View style={styles.chart}>
-            {holdings.map((holding, index) => {
-              const barHeight = (holding.valueInTWD / maxValue) * chartHeight;
-              const isPositive = (holding.changePercent || 0) >= 0;
-              
-              return (
-                <View key={holding.symbol} style={styles.barContainer}>
-                  <View style={styles.barColumn}>
-                    <ThemedText style={styles.valueLabel}>
-                      {(holding.valueInTWD / 1000).toFixed(0)}K
-                    </ThemedText>
-                    <View
-                      style={[
-                        styles.bar,
-                        {
-                          height: barHeight,
-                          backgroundColor: isPositive ? '#34C759' : '#FF3B30',
-                        },
-                      ]}
-                    />
-                  </View>
-                  <View style={styles.labelContainer}>
-                    <ThemedText style={styles.symbolLabel}>{holding.symbol}</ThemedText>
-                    <ThemedText
-                      style={[
-                        styles.changeLabel,
-                        { color: isPositive ? '#34C759' : '#FF3B30' },
-                      ]}
-                    >
-                      {holding.changePercent !== undefined
-                        ? `${isPositive ? '+' : ''}${holding.changePercent.toFixed(1)}%`
-                        : 'N/A'}
-                    </ThemedText>
-                  </View>
-                </View>
-              );
-            })}
-          </View>
+        <View style={styles.chartContainer}>
+          {data.map((item, index) => {
+            const barHeight = (item.y / maxValue) * (height - 100);
+            return (
+              <View key={item.x} style={styles.barContainer}>
+                <Text style={styles.valueText}>
+                  ${item.y.toFixed(0)}
+                </Text>
+                <View 
+                  style={[
+                    styles.bar, 
+                    { 
+                      height: barHeight,
+                      backgroundColor: `hsl(${(index * 60) % 360}, 70%, 60%)`
+                    }
+                  ]} 
+                />
+                <Text style={styles.labelText}>{item.x}</Text>
+              </View>
+            );
+          })}
         </View>
       </ScrollView>
-
-      <View style={styles.legendContainer}>
-        <ThemedText style={styles.legendText}>
-          📈 Green: Positive • 📉 Red: Negative
-        </ThemedText>
-      </View>
-    </ThemedView>
+    </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
   container: {
-    margin: 16,
-    padding: 16,
-    backgroundColor: 'white',
-    borderRadius: 12,
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
   },
   title: {
     fontSize: 18,
     fontWeight: 'bold',
-    marginBottom: 16,
     textAlign: 'center',
+    marginBottom: 20,
+    color: '#333',
   },
   chartContainer: {
-    paddingHorizontal: 8,
-  },
-  chart: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    justifyContent: 'space-around',
-    height: 250,
-    paddingBottom: 40,
+    paddingBottom: 20,
   },
   barContainer: {
     alignItems: 'center',
-    flex: 1,
-    marginHorizontal: 4,
-  },
-  barColumn: {
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    height: 200,
+    marginHorizontal: 10,
+    minWidth: 60,
   },
   bar: {
-    width: 30,
-    minHeight: 4,
-    borderRadius: 2,
-    marginTop: 4,
+    width: 40,
+    backgroundColor: '#4ECDC4',
+    borderRadius: 4,
+    minHeight: 10,
   },
-  valueLabel: {
-    fontSize: 10,
-    marginBottom: 4,
-    opacity: 0.7,
-  },
-  labelContainer: {
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  symbolLabel: {
+  valueText: {
     fontSize: 12,
     fontWeight: '600',
-    textAlign: 'center',
+    color: '#333',
+    marginBottom: 5,
   },
-  changeLabel: {
-    fontSize: 10,
-    fontWeight: '500',
-    marginTop: 2,
-  },
-  emptyState: {
-    alignItems: 'center',
-    padding: 40,
-  },
-  emptyText: {
-    textAlign: 'center',
-    opacity: 0.7,
-  },
-  legendContainer: {
-    marginTop: 8,
-    alignItems: 'center',
-  },
-  legendText: {
+  labelText: {
     fontSize: 12,
-    opacity: 0.7,
+    color: '#666',
+    marginTop: 8,
+    textAlign: 'center',
   },
 });

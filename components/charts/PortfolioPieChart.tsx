@@ -1,148 +1,96 @@
-
 import React from 'react';
-import { View, StyleSheet, Dimensions } from 'react-native';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+import { View, StyleSheet, Dimensions, Text } from 'react-native';
 
-interface Holding {
-  symbol: string;
-  valueInTWD: number;
-  currentPrice?: number;
-  currency?: string;
+interface PieChartData {
+  x: string;
+  y: number;
 }
 
 interface PortfolioPieChartProps {
-  holdings: Holding[];
+  data: PieChartData[];
+  width?: number;
+  height?: number;
 }
 
-const { width } = Dimensions.get('window');
+const { width: screenWidth } = Dimensions.get('window');
 
-export const PortfolioPieChart: React.FC<PortfolioPieChartProps> = ({ holdings }) => {
-  if (!holdings.length) {
-    return (
-      <ThemedView style={styles.container}>
-        <ThemedText style={styles.title}>Portfolio Distribution</ThemedText>
-        <View style={styles.emptyState}>
-          <ThemedText style={styles.emptyText}>No holdings to display</ThemedText>
-        </View>
-      </ThemedView>
-    );
-  }
+// Simple pie chart implementation using basic React Native components
+export default function PortfolioPieChart({ 
+  data, 
+  width = screenWidth - 40, 
+  height = 300 
+}: PortfolioPieChartProps) {
+  const total = data.reduce((sum, item) => sum + item.y, 0);
 
-  const totalValue = holdings.reduce((sum, holding) => sum + holding.valueInTWD, 0);
-  
-  // Generate colors for each holding
+  // Generate colors for each segment
   const colors = [
-    '#007AFF', '#34C759', '#FF9500', '#FF3B30', '#AF52DE',
-    '#FF2D92', '#5AC8FA', '#FFCC00', '#FF6B35', '#32D74B'
+    '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', 
+    '#FECA57', '#FF9FF3', '#54A0FF', '#5F27CD'
   ];
 
-  const chartData = holdings.map((holding, index) => ({
-    ...holding,
-    percentage: (holding.valueInTWD / totalValue) * 100,
-    color: colors[index % colors.length],
-  }));
-
   return (
-    <ThemedView style={styles.container}>
-      <ThemedText style={styles.title}>Portfolio Distribution</ThemedText>
-      
-      {/* Simple list representation instead of pie chart */}
-      <View style={styles.chartContainer}>
-        {chartData.map((item, index) => (
-          <View key={item.symbol} style={styles.chartItem}>
-            <View style={styles.itemRow}>
-              <View style={[styles.colorIndicator, { backgroundColor: item.color }]} />
-              <ThemedText style={styles.symbol}>{item.symbol}</ThemedText>
-              <ThemedText style={styles.percentage}>
-                {item.percentage.toFixed(1)}%
-              </ThemedText>
+    <View style={[styles.container, { width, height }]}>
+      <Text style={styles.title}>Portfolio Distribution</Text>
+      <View style={styles.legendContainer}>
+        {data.map((item, index) => {
+          const percentage = ((item.y / total) * 100).toFixed(1);
+          return (
+            <View key={item.x} style={styles.legendItem}>
+              <View 
+                style={[
+                  styles.legendColor, 
+                  { backgroundColor: colors[index % colors.length] }
+                ]} 
+              />
+              <Text style={styles.legendText}>
+                {item.x}: {percentage}%
+              </Text>
             </View>
-            <ThemedText style={styles.value}>
-              TWD ${item.valueInTWD.toLocaleString()}
-            </ThemedText>
-          </View>
-        ))}
+          );
+        })}
       </View>
-
-      <View style={styles.totalContainer}>
-        <ThemedText style={styles.totalLabel}>Total Portfolio Value</ThemedText>
-        <ThemedText style={styles.totalValue}>
-          TWD ${totalValue.toLocaleString()}
-        </ThemedText>
-      </View>
-    </ThemedView>
+    </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
   container: {
-    margin: 16,
-    padding: 16,
-    backgroundColor: 'white',
-    borderRadius: 12,
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
   },
   title: {
     fontSize: 18,
     fontWeight: 'bold',
-    marginBottom: 16,
     textAlign: 'center',
+    marginBottom: 20,
+    color: '#333',
   },
-  chartContainer: {
-    marginBottom: 16,
+  legendContainer: {
+    flex: 1,
+    justifyContent: 'center',
   },
-  chartItem: {
-    marginBottom: 12,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
-  },
-  itemRow: {
+  legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
+    marginVertical: 8,
   },
-  colorIndicator: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    marginRight: 8,
+  legendColor: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    marginRight: 10,
   },
-  symbol: {
-    flex: 1,
-    fontWeight: '600',
-  },
-  percentage: {
-    fontWeight: '500',
-    color: '#007AFF',
-  },
-  value: {
-    fontSize: 12,
-    opacity: 0.7,
-    marginLeft: 20,
-  },
-  emptyState: {
-    alignItems: 'center',
-    padding: 40,
-  },
-  emptyText: {
-    textAlign: 'center',
-    opacity: 0.7,
-  },
-  totalContainer: {
-    borderTopWidth: 2,
-    borderTopColor: '#007AFF',
-    paddingTop: 12,
-    alignItems: 'center',
-  },
-  totalLabel: {
-    fontSize: 14,
-    opacity: 0.7,
-  },
-  totalValue: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#007AFF',
+  legendText: {
+    fontSize: 16,
+    color: '#666',
   },
 });
