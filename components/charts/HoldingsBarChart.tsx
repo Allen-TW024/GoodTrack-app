@@ -18,9 +18,9 @@ interface HoldingsBarChartProps {
 }
 
 const { width } = Dimensions.get('window');
-const chartWidth = Math.max(width - 40, holdings?.length * 60 || 300);
 
 export const HoldingsBarChart: React.FC<HoldingsBarChartProps> = ({ holdings }) => {
+  const chartWidth = Math.max(width - 40, holdings?.length * 60 || 300);
   if (!holdings.length) {
     return (
       <ThemedView style={styles.container}>
