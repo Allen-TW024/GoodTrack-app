@@ -1,25 +1,5 @@
-
-import { Pool, Client } from 'pg';
-
-// PostgreSQL Database configuration
-const getDatabaseConfig = () => {
-  const databaseUrl = process.env.DATABASE_URL;
-  if (!databaseUrl) {
-    throw new Error('DATABASE_URL environment variable is not set');
-  }
-  
-  // Use connection pooler for better performance
-  const poolUrl = databaseUrl.replace('.us-east-2', '-pooler.us-east-2');
-  return poolUrl;
-};
-
-// Create connection pool
-const pool = new Pool({
-  connectionString: getDatabaseConfig(),
-  max: 10,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 2000,
-});
+// Client-side database service - no direct PostgreSQL connection
+// This will communicate with a backend API instead
 
 export interface User {
   id: number;
@@ -57,275 +37,206 @@ export interface ExchangeRate {
   last_updated: Date;
 }
 
+// For now, we'll use mock data until you set up a proper backend API
 export class DatabaseManager {
+  // Mock data for development
+  private static mockUsers: User[] = [
+    {
+      id: 1,
+      replit_user_id: 'demo-user',
+      username: 'Demo User',
+      email: 'demo@example.com',
+      created_at: new Date(),
+      updated_at: new Date()
+    }
+  ];
+
+  private static mockHoldings: Holding[] = [
+    {
+      id: 1,
+      user_id: 1,
+      symbol: 'AAPL',
+      quantity: 10,
+      purchase_price: 150.00,
+      purchase_date: new Date('2024-01-01'),
+      created_at: new Date(),
+      updated_at: new Date()
+    },
+    {
+      id: 2,
+      user_id: 1,
+      symbol: '2330.TW',
+      quantity: 1000,
+      purchase_price: 500.00,
+      purchase_date: new Date('2024-01-15'),
+      created_at: new Date(),
+      updated_at: new Date()
+    },
+    {
+      id: 3,
+      user_id: 1,
+      symbol: 'GOOGL',
+      quantity: 5,
+      purchase_price: 2500.00,
+      purchase_date: new Date('2024-02-01'),
+      created_at: new Date(),
+      updated_at: new Date()
+    },
+    {
+      id: 4,
+      user_id: 1,
+      symbol: 'TSLA',
+      quantity: 15,
+      purchase_price: 800.00,
+      purchase_date: new Date('2024-02-15'),
+      created_at: new Date(),
+      updated_at: new Date()
+    }
+  ];
+
   // User methods
   static async createOrGetUser(replitUserId: string, username: string, email: string): Promise<User> {
-    const client = await pool.connect();
-    try {
-      // Try to get existing user first
-      const existingUser = await this.getUserByReplitId(replitUserId);
-      if (existingUser) {
-        return existingUser;
-      }
+    // Simulate API delay
+    await new Promise(resolve => setTimeout(resolve, 100));
 
-      // Create new user
-      const result = await client.query(
-        `INSERT INTO users (replit_user_id, username, email, created_at, updated_at)
-         VALUES ($1, $2, $3, NOW(), NOW())
-         RETURNING *`,
-        [replitUserId, username, email]
-      );
-
-      return result.rows[0];
-    } catch (error) {
-      console.error('Error creating/getting user:', error);
-      throw error;
-    } finally {
-      client.release();
+    let user = this.mockUsers.find(u => u.replit_user_id === replitUserId);
+    if (!user) {
+      user = {
+        id: this.mockUsers.length + 1,
+        replit_user_id: replitUserId,
+        username,
+        email,
+        created_at: new Date(),
+        updated_at: new Date()
+      };
+      this.mockUsers.push(user);
     }
+    return user;
   }
 
   static async getUserByReplitId(replitUserId: string): Promise<User | null> {
-    const client = await pool.connect();
-    try {
-      const result = await client.query(
-        'SELECT * FROM users WHERE replit_user_id = $1',
-        [replitUserId]
-      );
-      return result.rows[0] || null;
-    } catch (error) {
-      console.error('Error getting user:', error);
-      throw error;
-    } finally {
-      client.release();
-    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+    return this.mockUsers.find(u => u.replit_user_id === replitUserId) || null;
   }
 
   static async getUserById(userId: number): Promise<User | null> {
-    const client = await pool.connect();
-    try {
-      const result = await client.query(
-        'SELECT * FROM users WHERE id = $1',
-        [userId]
-      );
-      return result.rows[0] || null;
-    } catch (error) {
-      console.error('Error getting user by ID:', error);
-      throw error;
-    } finally {
-      client.release();
-    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+    return this.mockUsers.find(u => u.id === userId) || null;
   }
 
   // Holdings methods
   static async getUserHoldings(userId: number): Promise<Holding[]> {
-    const client = await pool.connect();
-    try {
-      const result = await client.query(
-        'SELECT * FROM holdings WHERE user_id = $1 ORDER BY created_at DESC',
-        [userId]
-      );
-      return result.rows;
-    } catch (error) {
-      console.error('Error getting user holdings:', error);
-      throw error;
-    } finally {
-      client.release();
-    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+    return this.mockHoldings.filter(h => h.user_id === userId);
   }
 
   static async addHolding(userId: number, symbol: string, quantity: number, purchasePrice?: number): Promise<Holding> {
-    const client = await pool.connect();
-    try {
-      const result = await client.query(
-        `INSERT INTO holdings (user_id, symbol, quantity, purchase_price, purchase_date, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, CURRENT_DATE, NOW(), NOW())
-         RETURNING *`,
-        [userId, symbol, quantity, purchasePrice || 0]
-      );
-      return result.rows[0];
-    } catch (error) {
-      console.error('Error adding holding:', error);
-      throw error;
-    } finally {
-      client.release();
-    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    const newHolding: Holding = {
+      id: this.mockHoldings.length + 1,
+      user_id: userId,
+      symbol,
+      quantity,
+      purchase_price: purchasePrice || 0,
+      purchase_date: new Date(),
+      created_at: new Date(),
+      updated_at: new Date()
+    };
+
+    this.mockHoldings.push(newHolding);
+    return newHolding;
   }
 
   static async upsertHolding(userId: number, symbol: string, quantity: number, purchasePrice?: number): Promise<Holding> {
-    const client = await pool.connect();
-    try {
-      // Check if holding exists
-      const existingResult = await client.query(
-        'SELECT * FROM holdings WHERE user_id = $1 AND symbol = $2',
-        [userId, symbol]
-      );
+    await new Promise(resolve => setTimeout(resolve, 100));
 
-      if (existingResult.rows.length > 0) {
-        // Update existing holding
-        const existing = existingResult.rows[0];
-        const totalQuantity = existing.quantity + quantity;
-        const avgPrice = purchasePrice 
-          ? ((existing.quantity * existing.purchase_price) + (quantity * purchasePrice)) / totalQuantity
-          : existing.purchase_price;
+    const existingIndex = this.mockHoldings.findIndex(h => h.user_id === userId && h.symbol === symbol);
 
-        const result = await client.query(
-          `UPDATE holdings 
-           SET quantity = $1, purchase_price = $2, updated_at = NOW()
-           WHERE user_id = $3 AND symbol = $4
-           RETURNING *`,
-          [totalQuantity, avgPrice, userId, symbol]
-        );
-        return result.rows[0];
-      } else {
-        // Create new holding
-        return await this.addHolding(userId, symbol, quantity, purchasePrice);
-      }
-    } catch (error) {
-      console.error('Error upserting holding:', error);
-      throw error;
-    } finally {
-      client.release();
+    if (existingIndex !== -1) {
+      const existing = this.mockHoldings[existingIndex];
+      const totalQuantity = existing.quantity + quantity;
+      const avgPrice = purchasePrice 
+        ? ((existing.quantity * existing.purchase_price) + (quantity * purchasePrice)) / totalQuantity
+        : existing.purchase_price;
+
+      this.mockHoldings[existingIndex] = {
+        ...existing,
+        quantity: totalQuantity,
+        purchase_price: avgPrice,
+        updated_at: new Date()
+      };
+
+      return this.mockHoldings[existingIndex];
+    } else {
+      return await this.addHolding(userId, symbol, quantity, purchasePrice);
     }
   }
 
   static async updateHolding(holdingId: number, quantity: number, purchasePrice?: number): Promise<Holding> {
-    const client = await pool.connect();
-    try {
-      const result = await client.query(
-        `UPDATE holdings 
-         SET quantity = $1, purchase_price = COALESCE($2, purchase_price), updated_at = NOW()
-         WHERE id = $3
-         RETURNING *`,
-        [quantity, purchasePrice, holdingId]
-      );
-      return result.rows[0];
-    } catch (error) {
-      console.error('Error updating holding:', error);
-      throw error;
-    } finally {
-      client.release();
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    const index = this.mockHoldings.findIndex(h => h.id === holdingId);
+    if (index === -1) {
+      throw new Error('Holding not found');
     }
+
+    this.mockHoldings[index] = {
+      ...this.mockHoldings[index],
+      quantity,
+      purchase_price: purchasePrice || this.mockHoldings[index].purchase_price,
+      updated_at: new Date()
+    };
+
+    return this.mockHoldings[index];
   }
 
   static async deleteHolding(userId: number, symbol: string): Promise<void> {
-    const client = await pool.connect();
-    try {
-      await client.query(
-        'DELETE FROM holdings WHERE user_id = $1 AND symbol = $2',
-        [userId, symbol]
-      );
-    } catch (error) {
-      console.error('Error deleting holding:', error);
-      throw error;
-    } finally {
-      client.release();
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    const index = this.mockHoldings.findIndex(h => h.user_id === userId && h.symbol === symbol);
+    if (index !== -1) {
+      this.mockHoldings.splice(index, 1);
     }
   }
 
   static async clearUserHoldings(userId: number): Promise<void> {
-    const client = await pool.connect();
-    try {
-      await client.query(
-        'DELETE FROM holdings WHERE user_id = $1',
-        [userId]
-      );
-    } catch (error) {
-      console.error('Error clearing holdings:', error);
-      throw error;
-    } finally {
-      client.release();
-    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    this.mockHoldings = this.mockHoldings.filter(h => h.user_id !== userId);
   }
 
-  // Stock price caching methods
+  // Stock price caching methods (mock implementation)
   static async cacheStockPrice(symbol: string, price: number, currency: string): Promise<void> {
-    const client = await pool.connect();
-    try {
-      await client.query(
-        `INSERT INTO stock_prices (symbol, price, currency, last_updated)
-         VALUES ($1, $2, $3, NOW())
-         ON CONFLICT (symbol)
-         DO UPDATE SET price = $2, currency = $3, last_updated = NOW()`,
-        [symbol, price, currency]
-      );
-    } catch (error) {
-      console.error('Error caching stock price:', error);
-      throw error;
-    } finally {
-      client.release();
-    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+    // Mock implementation - in real app this would cache to backend
   }
 
   static async getCachedStockPrice(symbol: string): Promise<StockPrice | null> {
-    const client = await pool.connect();
-    try {
-      const result = await client.query(
-        `SELECT * FROM stock_prices 
-         WHERE symbol = $1 AND last_updated > NOW() - INTERVAL '15 minutes'`,
-        [symbol]
-      );
-      return result.rows[0] || null;
-    } catch (error) {
-      console.error('Error getting cached stock price:', error);
-      throw error;
-    } finally {
-      client.release();
-    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+    // Mock implementation - return null to force fresh API calls
+    return null;
   }
 
-  // Exchange rate methods
+  // Exchange rate methods (mock implementation)
   static async cacheExchangeRate(fromCurrency: string, toCurrency: string, rate: number): Promise<void> {
-    const client = await pool.connect();
-    try {
-      await client.query(
-        `INSERT INTO exchange_rates (from_currency, to_currency, rate, last_updated)
-         VALUES ($1, $2, $3, NOW())
-         ON CONFLICT (from_currency, to_currency)
-         DO UPDATE SET rate = $3, last_updated = NOW()`,
-        [fromCurrency, toCurrency, rate]
-      );
-    } catch (error) {
-      console.error('Error caching exchange rate:', error);
-      throw error;
-    } finally {
-      client.release();
-    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+    // Mock implementation
   }
 
   static async getCachedExchangeRate(fromCurrency: string, toCurrency: string): Promise<ExchangeRate | null> {
-    const client = await pool.connect();
-    try {
-      const result = await client.query(
-        `SELECT * FROM exchange_rates 
-         WHERE from_currency = $1 AND to_currency = $2 
-         AND last_updated > NOW() - INTERVAL '1 hour'`,
-        [fromCurrency, toCurrency]
-      );
-      return result.rows[0] || null;
-    } catch (error) {
-      console.error('Error getting cached exchange rate:', error);
-      throw error;
-    } finally {
-      client.release();
-    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+    // Mock implementation - return null to force fresh API calls
+    return null;
   }
 
   // Utility methods
   static async testConnection(): Promise<boolean> {
-    const client = await pool.connect();
-    try {
-      await client.query('SELECT NOW()');
-      return true;
-    } catch (error) {
-      console.error('Database connection test failed:', error);
-      return false;
-    } finally {
-      client.release();
-    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+    return true; // Mock always returns true
   }
 
   static async closePool(): Promise<void> {
-    await pool.end();
+    // Mock implementation - nothing to close
   }
 }

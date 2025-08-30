@@ -11,7 +11,8 @@
     "test": "jest --watchAll",
     "lint": "expo lint",
     "init-db": "node ./scripts/initializeDatabase.js",
-    "setup-demo": "node ./scripts/setupDemoData.js"
+    "setup-demo": "node ./scripts/setupDemoData.js",
+    "api-server": "node ./server/api.js"
   },
   "jest": {
     "preset": "jest-expo"
