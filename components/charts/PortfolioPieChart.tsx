@@ -1,7 +1,6 @@
 
 import React from 'react';
 import { View, StyleSheet, Dimensions } from 'react-native';
-import { VictoryPie, VictoryContainer, VictoryTheme } from 'victory-native';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 
@@ -14,118 +13,136 @@ interface Holding {
 
 interface PortfolioPieChartProps {
   holdings: Holding[];
-  totalValue: number;
 }
 
 const { width } = Dimensions.get('window');
-const chartWidth = Math.min(width - 40, 300);
 
-export const PortfolioPieChart: React.FC<PortfolioPieChartProps> = ({ 
-  holdings, 
-  totalValue 
-}) => {
-  if (!holdings.length || totalValue === 0) {
+export const PortfolioPieChart: React.FC<PortfolioPieChartProps> = ({ holdings }) => {
+  if (!holdings.length) {
     return (
       <ThemedView style={styles.container}>
-        <ThemedText type="subtitle" style={styles.title}>
-          Portfolio Allocation
-        </ThemedText>
-        <ThemedView style={styles.emptyState}>
-          <ThemedText>No holdings to display</ThemedText>
-        </ThemedView>
+        <ThemedText style={styles.title}>Portfolio Distribution</ThemedText>
+        <View style={styles.emptyState}>
+          <ThemedText style={styles.emptyText}>No holdings to display</ThemedText>
+        </View>
       </ThemedView>
     );
   }
 
-  const chartData = holdings
-    .filter(holding => holding.valueInTWD > 0)
-    .map((holding, index) => ({
-      x: holding.symbol,
-      y: holding.valueInTWD,
-      percentage: ((holding.valueInTWD / totalValue) * 100).toFixed(1),
-    }))
-    .sort((a, b) => b.y - a.y);
-
+  const totalValue = holdings.reduce((sum, holding) => sum + holding.valueInTWD, 0);
+  
+  // Generate colors for each holding
   const colors = [
-    '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FECA57',
-    '#6C5CE7', '#FD79A8', '#00B894', '#E17055', '#74B9FF'
+    '#007AFF', '#34C759', '#FF9500', '#FF3B30', '#AF52DE',
+    '#FF2D92', '#5AC8FA', '#FFCC00', '#FF6B35', '#32D74B'
   ];
+
+  const chartData = holdings.map((holding, index) => ({
+    ...holding,
+    percentage: (holding.valueInTWD / totalValue) * 100,
+    color: colors[index % colors.length],
+  }));
 
   return (
     <ThemedView style={styles.container}>
-      <ThemedText type="subtitle" style={styles.title}>
-        Portfolio Allocation
-      </ThemedText>
+      <ThemedText style={styles.title}>Portfolio Distribution</ThemedText>
       
+      {/* Simple list representation instead of pie chart */}
       <View style={styles.chartContainer}>
-        <VictoryPie
-          data={chartData}
-          width={chartWidth}
-          height={chartWidth}
-          colorScale={colors}
-          innerRadius={50}
-          padAngle={2}
-          labelComponent={<></>}
-          containerComponent={<VictoryContainer responsive={false} />}
-        />
+        {chartData.map((item, index) => (
+          <View key={item.symbol} style={styles.chartItem}>
+            <View style={styles.itemRow}>
+              <View style={[styles.colorIndicator, { backgroundColor: item.color }]} />
+              <ThemedText style={styles.symbol}>{item.symbol}</ThemedText>
+              <ThemedText style={styles.percentage}>
+                {item.percentage.toFixed(1)}%
+              </ThemedText>
+            </View>
+            <ThemedText style={styles.value}>
+              TWD ${item.valueInTWD.toLocaleString()}
+            </ThemedText>
+          </View>
+        ))}
       </View>
 
-      <ThemedView style={styles.legend}>
-        {chartData.map((item, index) => (
-          <ThemedView key={item.x} style={styles.legendItem}>
-            <View 
-              style={[
-                styles.legendColor, 
-                { backgroundColor: colors[index % colors.length] }
-              ]} 
-            />
-            <ThemedText style={styles.legendText}>
-              {item.x}: {item.percentage}%
-            </ThemedText>
-          </ThemedView>
-        ))}
-      </ThemedView>
+      <View style={styles.totalContainer}>
+        <ThemedText style={styles.totalLabel}>Total Portfolio Value</ThemedText>
+        <ThemedText style={styles.totalValue}>
+          TWD ${totalValue.toLocaleString()}
+        </ThemedText>
+      </View>
     </ThemedView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
+    margin: 16,
     padding: 16,
-    margin: 8,
+    backgroundColor: 'white',
     borderRadius: 12,
-    backgroundColor: 'rgba(0,0,0,0.05)',
   },
   title: {
-    textAlign: 'center',
+    fontSize: 18,
+    fontWeight: 'bold',
     marginBottom: 16,
+    textAlign: 'center',
   },
   chartContainer: {
-    alignItems: 'center',
     marginBottom: 16,
   },
-  legend: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
+  chartItem: {
+    marginBottom: 12,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
   },
-  legendItem: {
+  itemRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 2,
+    justifyContent: 'space-between',
+    marginBottom: 4,
   },
-  legendColor: {
+  colorIndicator: {
     width: 12,
     height: 12,
     borderRadius: 6,
-    marginRight: 6,
+    marginRight: 8,
   },
-  legendText: {
+  symbol: {
+    flex: 1,
+    fontWeight: '600',
+  },
+  percentage: {
+    fontWeight: '500',
+    color: '#007AFF',
+  },
+  value: {
     fontSize: 12,
+    opacity: 0.7,
+    marginLeft: 20,
   },
   emptyState: {
     alignItems: 'center',
-    padding: 32,
+    padding: 40,
+  },
+  emptyText: {
+    textAlign: 'center',
+    opacity: 0.7,
+  },
+  totalContainer: {
+    borderTopWidth: 2,
+    borderTopColor: '#007AFF',
+    paddingTop: 12,
+    alignItems: 'center',
+  },
+  totalLabel: {
+    fontSize: 14,
+    opacity: 0.7,
+  },
+  totalValue: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#007AFF',
   },
 });

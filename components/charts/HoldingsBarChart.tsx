@@ -1,7 +1,6 @@
 
 import React from 'react';
 import { View, StyleSheet, Dimensions, ScrollView } from 'react-native';
-import { VictoryBar, VictoryChart, VictoryAxis, VictoryContainer } from 'victory-native';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 
@@ -10,7 +9,7 @@ interface Holding {
   valueInTWD: number;
   changePercent?: number;
   currentPrice?: number;
-  currency?: string;
+  quantity: number;
 }
 
 interface HoldingsBarChartProps {
@@ -24,138 +23,145 @@ export const HoldingsBarChart: React.FC<HoldingsBarChartProps> = ({ holdings }) 
   if (!holdings.length) {
     return (
       <ThemedView style={styles.container}>
-        <ThemedText type="subtitle" style={styles.title}>
-          Holdings Value (TWD)
-        </ThemedText>
-        <ThemedView style={styles.emptyState}>
-          <ThemedText>No holdings to display</ThemedText>
-        </ThemedView>
+        <ThemedText style={styles.title}>Holdings Overview</ThemedText>
+        <View style={styles.emptyState}>
+          <ThemedText style={styles.emptyText}>No holdings to display</ThemedText>
+        </View>
       </ThemedView>
     );
   }
 
-  const chartData = holdings
-    .filter(holding => holding.valueInTWD > 0)
-    .map((holding) => ({
-      x: holding.symbol,
-      y: holding.valueInTWD,
-      fill: (holding.changePercent || 0) >= 0 ? '#00B894' : '#E17055',
-    }))
-    .sort((a, b) => b.y - a.y);
-
-  const maxValue = Math.max(...chartData.map(d => d.y));
-  const chartHeight = 250;
+  const maxValue = Math.max(...holdings.map(h => h.valueInTWD));
+  const chartHeight = 200;
 
   return (
     <ThemedView style={styles.container}>
-      <ThemedText type="subtitle" style={styles.title}>
-        Holdings Value (TWD)
-      </ThemedText>
+      <ThemedText style={styles.title}>Holdings Overview</ThemedText>
       
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={styles.chartContainer}>
-          <VictoryChart
-            width={Math.max(chartWidth, chartData.length * 80)}
-            height={chartHeight}
-            padding={{ left: 60, top: 20, right: 40, bottom: 60 }}
-            domainPadding={{ x: 20 }}
-            containerComponent={<VictoryContainer responsive={false} />}
-          >
-            <VictoryAxis 
-              dependentAxis
-              tickFormat={(value) => `₹${(value / 1000).toFixed(0)}k`}
-              style={{
-                tickLabels: { fontSize: 12, fill: '#666' },
-                grid: { stroke: '#e0e0e0', strokeWidth: 1 },
-              }}
-            />
-            <VictoryAxis 
-              style={{
-                tickLabels: { fontSize: 10, fill: '#666', angle: -45 },
-                axis: { stroke: '#e0e0e0', strokeWidth: 1 },
-              }}
-            />
-            <VictoryBar
-              data={chartData}
-              style={{
-                data: { fill: ({ datum }) => datum.fill }
-              }}
-              animate={{
-                duration: 1000,
-                onLoad: { duration: 500 }
-              }}
-            />
-          </VictoryChart>
+        <View style={[styles.chartContainer, { width: chartWidth }]}>
+          <View style={styles.chart}>
+            {holdings.map((holding, index) => {
+              const barHeight = (holding.valueInTWD / maxValue) * chartHeight;
+              const isPositive = (holding.changePercent || 0) >= 0;
+              
+              return (
+                <View key={holding.symbol} style={styles.barContainer}>
+                  <View style={styles.barColumn}>
+                    <ThemedText style={styles.valueLabel}>
+                      {(holding.valueInTWD / 1000).toFixed(0)}K
+                    </ThemedText>
+                    <View
+                      style={[
+                        styles.bar,
+                        {
+                          height: barHeight,
+                          backgroundColor: isPositive ? '#34C759' : '#FF3B30',
+                        },
+                      ]}
+                    />
+                  </View>
+                  <View style={styles.labelContainer}>
+                    <ThemedText style={styles.symbolLabel}>{holding.symbol}</ThemedText>
+                    <ThemedText
+                      style={[
+                        styles.changeLabel,
+                        { color: isPositive ? '#34C759' : '#FF3B30' },
+                      ]}
+                    >
+                      {holding.changePercent !== undefined
+                        ? `${isPositive ? '+' : ''}${holding.changePercent.toFixed(1)}%`
+                        : 'N/A'}
+                    </ThemedText>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
         </View>
       </ScrollView>
 
-      <ThemedView style={styles.summary}>
-        {chartData.map((item) => {
-          const holding = holdings.find(h => h.symbol === item.x);
-          return (
-            <ThemedView key={item.x} style={styles.summaryItem}>
-              <ThemedText style={styles.symbolText}>{item.x}</ThemedText>
-              <ThemedText style={styles.valueText}>
-                ₹{item.y.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-              </ThemedText>
-              {holding?.changePercent !== undefined && (
-                <ThemedText 
-                  style={[
-                    styles.changeText,
-                    { color: holding.changePercent >= 0 ? '#00B894' : '#E17055' }
-                  ]}
-                >
-                  {holding.changePercent >= 0 ? '+' : ''}{holding.changePercent.toFixed(2)}%
-                </ThemedText>
-              )}
-            </ThemedView>
-          );
-        })}
-      </ThemedView>
+      <View style={styles.legendContainer}>
+        <ThemedText style={styles.legendText}>
+          📈 Green: Positive • 📉 Red: Negative
+        </ThemedText>
+      </View>
     </ThemedView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
+    margin: 16,
     padding: 16,
-    margin: 8,
+    backgroundColor: 'white',
     borderRadius: 12,
-    backgroundColor: 'rgba(0,0,0,0.05)',
   },
   title: {
-    textAlign: 'center',
+    fontSize: 18,
+    fontWeight: 'bold',
     marginBottom: 16,
+    textAlign: 'center',
   },
   chartContainer: {
-    alignItems: 'center',
+    paddingHorizontal: 8,
   },
-  summary: {
-    marginTop: 16,
-    gap: 8,
-  },
-  summaryItem: {
+  chart: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    justifyContent: 'space-around',
+    height: 250,
+    paddingBottom: 40,
+  },
+  barContainer: {
     alignItems: 'center',
-    paddingVertical: 4,
-  },
-  symbolText: {
-    fontWeight: '600',
     flex: 1,
+    marginHorizontal: 4,
   },
-  valueText: {
-    flex: 2,
-    textAlign: 'right',
-    marginRight: 16,
+  barColumn: {
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    height: 200,
   },
-  changeText: {
-    flex: 1,
-    textAlign: 'right',
+  bar: {
+    width: 30,
+    minHeight: 4,
+    borderRadius: 2,
+    marginTop: 4,
+  },
+  valueLabel: {
+    fontSize: 10,
+    marginBottom: 4,
+    opacity: 0.7,
+  },
+  labelContainer: {
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  symbolLabel: {
+    fontSize: 12,
     fontWeight: '600',
+    textAlign: 'center',
+  },
+  changeLabel: {
+    fontSize: 10,
+    fontWeight: '500',
+    marginTop: 2,
   },
   emptyState: {
     alignItems: 'center',
-    padding: 32,
+    padding: 40,
+  },
+  emptyText: {
+    textAlign: 'center',
+    opacity: 0.7,
+  },
+  legendContainer: {
+    marginTop: 8,
+    alignItems: 'center',
+  },
+  legendText: {
+    fontSize: 12,
+    opacity: 0.7,
   },
 });
