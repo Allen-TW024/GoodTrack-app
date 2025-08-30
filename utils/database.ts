@@ -2,8 +2,11 @@
 // Frontend Database utility for React Native app
 // This connects to the backend API instead of directly to PostgreSQL
 
+const API_BASE_URL = 'http://localhost:3001';
+
 interface User {
   id: number;
+  replit_user_id: string;
   username: string;
   email: string;
   created_at: Date;
@@ -19,106 +22,132 @@ interface Holding {
   created_at: Date;
 }
 
-interface Transaction {
-  id: number;
-  user_id: number;
-  holding_id: number;
-  type: 'buy' | 'sell';
-  quantity: number;
-  price: number;
-  transaction_date: Date;
-  created_at: Date;
+interface StockPrice {
+  symbol: string;
+  price: string;
+  currency: string;
 }
 
-// API base URL - in production this would be your backend server
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001/api';
+interface ExchangeRate {
+  from_currency: string;
+  to_currency: string;
+  rate: string;
+}
 
 export class DatabaseManager {
-  private static async apiRequest(endpoint: string, options: RequestInit = {}) {
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
-      ...options,
-    });
-
-    if (!response.ok) {
-      throw new Error(`API request failed: ${response.statusText}`);
-    }
-
-    return response.json();
-  }
-
-  // User operations
-  static async createUser(userData: Omit<User, 'id' | 'created_at'>): Promise<User> {
-    return this.apiRequest('/users', {
-      method: 'POST',
-      body: JSON.stringify(userData),
-    });
-  }
-
-  static async getUserById(id: number): Promise<User | null> {
+  // User methods
+  static async createOrGetUser(replitUserId: string, username: string, email: string): Promise<User> {
     try {
-      return await this.apiRequest(`/users/${id}`);
+      const response = await fetch(`${API_BASE_URL}/api/users`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          replit_user_id: replitUserId,
+          username,
+          email,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      return await response.json();
     } catch (error) {
-      return null;
+      console.error('Error creating/getting user:', error);
+      throw error;
     }
   }
 
-  static async getUserByEmail(email: string): Promise<User | null> {
+  static async getUserByReplitId(replitUserId: string): Promise<User | null> {
     try {
-      return await this.apiRequest(`/users/email/${email}`);
+      const response = await fetch(`${API_BASE_URL}/api/users/${replitUserId}`);
+      
+      if (response.status === 404) {
+        return null;
+      }
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      return await response.json();
     } catch (error) {
-      return null;
+      console.error('Error getting user:', error);
+      throw error;
     }
   }
 
-  // Holdings operations
-  static async getHoldingsByUserId(userId: number): Promise<Holding[]> {
-    return this.apiRequest(`/users/${userId}/holdings`);
+  static async getUserHoldings(userId: number): Promise<Holding[]> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/users/${userId}/holdings`);
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error getting user holdings:', error);
+      throw error;
+    }
   }
 
-  static async createHolding(holdingData: Omit<Holding, 'id' | 'created_at'>): Promise<Holding> {
-    return this.apiRequest('/holdings', {
-      method: 'POST',
-      body: JSON.stringify(holdingData),
-    });
+  static async addHolding(userId: number, symbol: string, quantity: number, purchasePrice?: number): Promise<Holding> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/users/${userId}/holdings`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          symbol,
+          quantity,
+          purchase_price: purchasePrice,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error adding holding:', error);
+      throw error;
+    }
   }
 
-  static async updateHolding(id: number, holdingData: Partial<Holding>): Promise<Holding> {
-    return this.apiRequest(`/holdings/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(holdingData),
-    });
+  // Cache methods (these would typically be handled by the backend, but keeping for compatibility)
+  static async getCachedStockPrice(symbol: string): Promise<StockPrice | null> {
+    // For now, return null to always fetch fresh data
+    // In production, you might want to implement client-side caching
+    return null;
   }
 
-  static async deleteHolding(id: number): Promise<boolean> {
-    await this.apiRequest(`/holdings/${id}`, {
-      method: 'DELETE',
-    });
-    return true;
+  static async cacheStockPrice(symbol: string, price: number, currency: string): Promise<void> {
+    // For frontend, we don't need to implement caching
+    // This would be handled by the backend API
   }
 
-  // Transaction operations
-  static async getTransactionsByUserId(userId: number): Promise<Transaction[]> {
-    return this.apiRequest(`/users/${userId}/transactions`);
+  static async getCachedExchangeRate(fromCurrency: string, toCurrency: string): Promise<ExchangeRate | null> {
+    // For now, return null to always fetch fresh data
+    return null;
   }
 
-  static async createTransaction(transactionData: Omit<Transaction, 'id' | 'created_at'>): Promise<Transaction> {
-    return this.apiRequest('/transactions', {
-      method: 'POST',
-      body: JSON.stringify(transactionData),
-    });
+  static async cacheExchangeRate(fromCurrency: string, toCurrency: string, rate: number): Promise<void> {
+    // For frontend, we don't need to implement caching
+    // This would be handled by the backend API
   }
 
-  // Health check
   static async testConnection(): Promise<boolean> {
     try {
-      await this.apiRequest('/health');
-      return true;
+      const response = await fetch(`${API_BASE_URL}/api/test-db`);
+      return response.ok;
     } catch (error) {
-      console.error('Database connection test failed:', error);
+      console.error('Connection test failed:', error);
       return false;
     }
   }
