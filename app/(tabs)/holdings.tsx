@@ -1,12 +1,12 @@
-
 import React from 'react';
-import { ScrollView, StyleSheet, TouchableOpacity, Alert, View } from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, Alert, RefreshControl } from 'react-native';
+import { View } from 'react-native';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import { usePortfolio } from '@/contexts/PortfolioContext';
 
 export default function HoldingsScreen() {
-  const { state, deleteHolding, refreshPrices, clearAllHoldings } = usePortfolio();
+  const { state, removeHolding, refreshPrices } = usePortfolio();
   const { holdings, isLoading } = state;
 
   const formatCurrency = (value: number, currency: string = 'TWD') => {
@@ -23,124 +23,108 @@ export default function HoldingsScreen() {
       'Delete Holding',
       `Are you sure you want to delete ${symbol} from your portfolio?`,
       [
-        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => deleteHolding(symbol),
-        },
-      ]
-    );
-  };
-
-  const handleClearAll = () => {
-    Alert.alert(
-      'Clear All Holdings',
-      'Are you sure you want to remove all holdings from your portfolio? This action cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Clear All',
-          style: 'destructive',
-          onPress: () => clearAllHoldings(),
+          onPress: () => removeHolding(symbol),
         },
       ]
     );
   };
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      refreshControl={
+        <RefreshControl refreshing={isLoading} onRefresh={refreshPrices} />
+      }
+    >
       <ThemedView style={styles.header}>
         <ThemedText type="title" style={styles.title}>
           My Holdings
         </ThemedText>
-        <View style={styles.headerActions}>
-          <TouchableOpacity
-            style={styles.refreshButton}
-            onPress={refreshPrices}
-            disabled={isLoading}
-          >
-            <ThemedText style={styles.refreshButtonText}>
-              {isLoading ? 'Refreshing...' : 'Refresh'}
-            </ThemedText>
-          </TouchableOpacity>
-          {holdings.length > 0 && (
-            <TouchableOpacity
-              style={styles.clearButton}
-              onPress={handleClearAll}
-            >
-              <ThemedText style={styles.clearButtonText}>Clear All</ThemedText>
-            </TouchableOpacity>
-          )}
-        </View>
+        <ThemedText style={styles.subtitle}>
+          {holdings.length} stock{holdings.length !== 1 ? 's' : ''} in portfolio
+        </ThemedText>
       </ThemedView>
 
       {holdings.length === 0 ? (
         <ThemedView style={styles.emptyState}>
-          <ThemedText type="subtitle">No Holdings</ThemedText>
+          <ThemedText type="subtitle">No Holdings Found</ThemedText>
           <ThemedText style={styles.emptyText}>
-            Add your first stock transaction using the "Add Stock" tab
+            Your portfolio is empty. Add some stocks to get started!
           </ThemedText>
         </ThemedView>
       ) : (
         <View style={styles.holdingsList}>
-          {holdings.map((holding) => (
-            <ThemedView key={holding.symbol} style={styles.holdingCard}>
-              <View style={styles.holdingHeader}>
-                <ThemedText style={styles.symbol}>{holding.symbol}</ThemedText>
-                <TouchableOpacity
-                  style={styles.deleteButton}
-                  onPress={() => handleDeleteHolding(holding.symbol)}
-                >
-                  <ThemedText style={styles.deleteButtonText}>✕</ThemedText>
-                </TouchableOpacity>
-              </View>
-              
-              <View style={styles.holdingDetails}>
-                <View style={styles.detailRow}>
-                  <ThemedText style={styles.detailLabel}>Quantity:</ThemedText>
-                  <ThemedText style={styles.detailValue}>{holding.quantity}</ThemedText>
+          {holdings.map((holding) => {
+            const currentValue = holding.currentPrice ? holding.quantity * holding.currentPrice : 0;
+            const purchaseValue = holding.purchasePrice ? holding.quantity * holding.purchasePrice : 0;
+            const gainLoss = currentValue - purchaseValue;
+            const gainLossPercent = purchaseValue > 0 ? (gainLoss / purchaseValue) * 100 : 0;
+
+            return (
+              <View key={holding.symbol} style={styles.holdingCard}>
+                <View style={styles.holdingHeader}>
+                  <ThemedText style={styles.symbol}>{holding.symbol}</ThemedText>
+                  <TouchableOpacity
+                    style={styles.deleteButton}
+                    onPress={() => handleDeleteHolding(holding.symbol)}
+                  >
+                    <ThemedText style={styles.deleteButtonText}>×</ThemedText>
+                  </TouchableOpacity>
                 </View>
-                
-                <View style={styles.detailRow}>
-                  <ThemedText style={styles.detailLabel}>Purchase Price:</ThemedText>
-                  <ThemedText style={styles.detailValue}>
-                    {formatCurrency(holding.purchasePrice, holding.currency || 'USD')}
-                  </ThemedText>
+
+                <View style={styles.holdingDetails}>
+                  <View style={styles.detailRow}>
+                    <ThemedText style={styles.detailLabel}>Quantity</ThemedText>
+                    <ThemedText style={styles.detailValue}>{holding.quantity}</ThemedText>
+                  </View>
+
+                  <View style={styles.detailRow}>
+                    <ThemedText style={styles.detailLabel}>Current Price</ThemedText>
+                    <ThemedText style={styles.detailValue}>
+                      {holding.currentPrice ? formatCurrency(holding.currentPrice) : 'Loading...'}
+                    </ThemedText>
+                  </View>
+
+                  {holding.purchasePrice && (
+                    <View style={styles.detailRow}>
+                      <ThemedText style={styles.detailLabel}>Purchase Price</ThemedText>
+                      <ThemedText style={styles.detailValue}>
+                        {formatCurrency(holding.purchasePrice)}
+                      </ThemedText>
+                    </View>
+                  )}
+
+                  <View style={styles.detailRow}>
+                    <ThemedText style={styles.detailLabel}>Current Value</ThemedText>
+                    <ThemedText style={styles.detailValue}>
+                      {formatCurrency(currentValue)}
+                    </ThemedText>
+                  </View>
+
+                  {holding.purchasePrice && (
+                    <View style={styles.detailRow}>
+                      <ThemedText style={styles.detailLabel}>Gain/Loss</ThemedText>
+                      <ThemedText 
+                        style={[
+                          styles.detailValue,
+                          gainLoss >= 0 ? styles.positiveChange : styles.negativeChange
+                        ]}
+                      >
+                        {formatCurrency(gainLoss)} ({gainLossPercent.toFixed(2)}%)
+                      </ThemedText>
+                    </View>
+                  )}
                 </View>
-                
-                {holding.currentPrice && (
-                  <View style={styles.detailRow}>
-                    <ThemedText style={styles.detailLabel}>Current Price:</ThemedText>
-                    <ThemedText style={styles.detailValue}>
-                      {formatCurrency(holding.currentPrice, holding.currency || 'USD')}
-                    </ThemedText>
-                  </View>
-                )}
-                
-                {holding.valueInTWD && (
-                  <View style={styles.detailRow}>
-                    <ThemedText style={styles.detailLabel}>Value (TWD):</ThemedText>
-                    <ThemedText style={styles.detailValue}>
-                      {formatCurrency(holding.valueInTWD)}
-                    </ThemedText>
-                  </View>
-                )}
-                
-                {holding.changePercent !== undefined && (
-                  <View style={styles.detailRow}>
-                    <ThemedText style={styles.detailLabel}>Change:</ThemedText>
-                    <ThemedText style={[
-                      styles.detailValue,
-                      holding.changePercent >= 0 ? styles.positiveChange : styles.negativeChange
-                    ]}>
-                      {holding.changePercent >= 0 ? '+' : ''}{holding.changePercent.toFixed(2)}%
-                    </ThemedText>
-                  </View>
-                )}
               </View>
-            </ThemedView>
-          ))}
+            );
+          })}
         </View>
       )}
     </ScrollView>
@@ -154,65 +138,31 @@ const styles = StyleSheet.create({
   },
   header: {
     padding: 20,
-    paddingBottom: 10,
+    alignItems: 'center',
   },
   title: {
-    textAlign: 'center',
-    marginBottom: 15,
+    marginBottom: 8,
   },
-  headerActions: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  refreshButton: {
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  refreshButtonText: {
-    color: 'white',
-    fontWeight: '600',
-  },
-  clearButton: {
-    backgroundColor: '#FF3B30',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  clearButtonText: {
-    color: 'white',
-    fontWeight: '600',
+  subtitle: {
+    opacity: 0.7,
   },
   emptyState: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
     padding: 40,
-    margin: 20,
-    backgroundColor: 'white',
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    alignItems: 'center',
   },
   emptyText: {
     textAlign: 'center',
-    color: '#666',
-    marginTop: 10,
-    lineHeight: 20,
+    opacity: 0.6,
+    marginTop: 8,
   },
   holdingsList: {
-    padding: 20,
-    paddingTop: 10,
+    padding: 16,
+    gap: 12,
   },
   holdingCard: {
-    padding: 20,
-    marginBottom: 15,
+    backgroundColor: 'white',
     borderRadius: 12,
+    padding: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
@@ -223,7 +173,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 15,
+    marginBottom: 12,
   },
   symbol: {
     fontSize: 20,

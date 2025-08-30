@@ -1,104 +1,81 @@
 import React from 'react';
-import { View, StyleSheet, Dimensions, Text, ScrollView } from 'react-native';
-
-interface BarChartData {
-  x: string;
-  y: number;
-}
+import { View, StyleSheet } from 'react-native';
+import { ThemedText } from '@/components/ThemedText';
 
 interface HoldingsBarChartProps {
-  data: BarChartData[];
-  width?: number;
-  height?: number;
+  data: Array<{
+    symbol: string;
+    value: number;
+    quantity: number;
+  }>;
 }
 
-const { width: screenWidth } = Dimensions.get('window');
-
-export default function HoldingsBarChart({ 
-  data, 
-  width = screenWidth - 40, 
-  height = 300 
-}: HoldingsBarChartProps) {
-  const maxValue = Math.max(...data.map(item => item.y));
+export default function HoldingsBarChart({ data }: HoldingsBarChartProps) {
+  const maxValue = Math.max(...data.map(item => item.value));
 
   return (
-    <View style={[styles.container, { width, height }]}>
-      <Text style={styles.title}>Holdings Value</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={styles.chartContainer}>
-          {data.map((item, index) => {
-            const barHeight = (item.y / maxValue) * (height - 100);
-            return (
-              <View key={item.x} style={styles.barContainer}>
-                <Text style={styles.valueText}>
-                  ${item.y.toFixed(0)}
-                </Text>
-                <View 
-                  style={[
-                    styles.bar, 
-                    { 
-                      height: barHeight,
-                      backgroundColor: `hsl(${(index * 60) % 360}, 70%, 60%)`
-                    }
-                  ]} 
-                />
-                <Text style={styles.labelText}>{item.x}</Text>
-              </View>
-            );
-          })}
+    <View style={styles.container}>
+      <ThemedText style={styles.title}>Holdings Value</ThemedText>
+      {data.map((item, index) => (
+        <View key={item.symbol} style={styles.item}>
+          <ThemedText style={styles.symbol}>{item.symbol}</ThemedText>
+          <View style={styles.barContainer}>
+            <View 
+              style={[
+                styles.bar, 
+                { 
+                  width: `${(item.value / maxValue) * 100}%`,
+                  backgroundColor: getColor(index)
+                }
+              ]} 
+            />
+          </View>
+          <ThemedText style={styles.value}>${item.value.toFixed(2)}</ThemedText>
         </View>
-      </ScrollView>
+      ))}
     </View>
   );
 }
 
+function getColor(index: number): string {
+  const colors = ['#007AFF', '#34C759', '#FF9500', '#FF3B30', '#AF52DE', '#FF2D92'];
+  return colors[index % colors.length];
+}
+
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
+    padding: 16,
+    backgroundColor: 'white',
+    borderRadius: 12,
+    margin: 16,
   },
   title: {
     fontSize: 18,
     fontWeight: 'bold',
+    marginBottom: 16,
     textAlign: 'center',
-    marginBottom: 20,
-    color: '#333',
   },
-  chartContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    paddingBottom: 20,
+  item: {
+    marginBottom: 12,
+  },
+  symbol: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 4,
   },
   barContainer: {
-    alignItems: 'center',
-    marginHorizontal: 10,
-    minWidth: 60,
+    height: 20,
+    backgroundColor: '#f0f0f0',
+    borderRadius: 10,
+    marginBottom: 4,
   },
   bar: {
-    width: 40,
-    backgroundColor: '#4ECDC4',
-    borderRadius: 4,
-    minHeight: 10,
+    height: '100%',
+    borderRadius: 10,
   },
-  valueText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 5,
-  },
-  labelText: {
+  value: {
     fontSize: 12,
     color: '#666',
-    marginTop: 8,
-    textAlign: 'center',
+    textAlign: 'right',
   },
 });

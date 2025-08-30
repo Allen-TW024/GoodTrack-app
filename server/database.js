@@ -99,6 +99,55 @@ class ServerDatabaseManager {
     }
   }
 
+  static async updateHolding(userId, symbol, quantity, purchasePrice) {
+    const client = await pool.connect();
+    try {
+      const result = await client.query(
+        `UPDATE holdings 
+         SET quantity = $3, purchase_price = $4, updated_at = NOW()
+         WHERE user_id = $1 AND symbol = $2
+         RETURNING *`,
+        [userId, symbol, quantity, purchasePrice || 0]
+      );
+      return result.rows[0];
+    } catch (error) {
+      console.error('Error updating holding:', error);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  static async deleteHolding(userId, symbol) {
+    const client = await pool.connect();
+    try {
+      await client.query(
+        'DELETE FROM holdings WHERE user_id = $1 AND symbol = $2',
+        [userId, symbol]
+      );
+    } catch (error) {
+      console.error('Error deleting holding:', error);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  static async clearUserHoldings(userId) {
+    const client = await pool.connect();
+    try {
+      await client.query(
+        'DELETE FROM holdings WHERE user_id = $1',
+        [userId]
+      );
+    } catch (error) {
+      console.error('Error clearing holdings:', error);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   static async testConnection() {
     const client = await pool.connect();
     try {
@@ -116,5 +165,8 @@ class ServerDatabaseManager {
     await pool.end();
   }
 }
+
+// Add query method for direct pool usage
+pool.query = pool.query.bind(pool);
 
 module.exports = { ServerDatabaseManager, pool };
