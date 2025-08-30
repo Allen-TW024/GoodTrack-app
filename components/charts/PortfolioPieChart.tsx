@@ -1,131 +1,96 @@
-
 import React from 'react';
-import { View, StyleSheet, Dimensions } from 'react-native';
-import { VictoryPie, VictoryContainer, VictoryTheme } from 'victory-native';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+import { View, StyleSheet, Dimensions, Text } from 'react-native';
 
-interface Holding {
-  symbol: string;
-  valueInTWD: number;
-  currentPrice?: number;
-  currency?: string;
+interface PieChartData {
+  x: string;
+  y: number;
 }
 
 interface PortfolioPieChartProps {
-  holdings: Holding[];
-  totalValue: number;
+  data: PieChartData[];
+  width?: number;
+  height?: number;
 }
 
-const { width } = Dimensions.get('window');
-const chartWidth = Math.min(width - 40, 300);
+const { width: screenWidth } = Dimensions.get('window');
 
-export const PortfolioPieChart: React.FC<PortfolioPieChartProps> = ({ 
-  holdings, 
-  totalValue 
-}) => {
-  if (!holdings.length || totalValue === 0) {
-    return (
-      <ThemedView style={styles.container}>
-        <ThemedText type="subtitle" style={styles.title}>
-          Portfolio Allocation
-        </ThemedText>
-        <ThemedView style={styles.emptyState}>
-          <ThemedText>No holdings to display</ThemedText>
-        </ThemedView>
-      </ThemedView>
-    );
-  }
+// Simple pie chart implementation using basic React Native components
+export default function PortfolioPieChart({ 
+  data, 
+  width = screenWidth - 40, 
+  height = 300 
+}: PortfolioPieChartProps) {
+  const total = data.reduce((sum, item) => sum + item.y, 0);
 
-  const chartData = holdings
-    .filter(holding => holding.valueInTWD > 0)
-    .map((holding, index) => ({
-      x: holding.symbol,
-      y: holding.valueInTWD,
-      percentage: ((holding.valueInTWD / totalValue) * 100).toFixed(1),
-    }))
-    .sort((a, b) => b.y - a.y);
-
+  // Generate colors for each segment
   const colors = [
-    '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FECA57',
-    '#6C5CE7', '#FD79A8', '#00B894', '#E17055', '#74B9FF'
+    '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', 
+    '#FECA57', '#FF9FF3', '#54A0FF', '#5F27CD'
   ];
 
   return (
-    <ThemedView style={styles.container}>
-      <ThemedText type="subtitle" style={styles.title}>
-        Portfolio Allocation
-      </ThemedText>
-      
-      <View style={styles.chartContainer}>
-        <VictoryPie
-          data={chartData}
-          width={chartWidth}
-          height={chartWidth}
-          colorScale={colors}
-          innerRadius={50}
-          padAngle={2}
-          labelComponent={<></>}
-          containerComponent={<VictoryContainer responsive={false} />}
-        />
+    <View style={[styles.container, { width, height }]}>
+      <Text style={styles.title}>Portfolio Distribution</Text>
+      <View style={styles.legendContainer}>
+        {data.map((item, index) => {
+          const percentage = ((item.y / total) * 100).toFixed(1);
+          return (
+            <View key={item.x} style={styles.legendItem}>
+              <View 
+                style={[
+                  styles.legendColor, 
+                  { backgroundColor: colors[index % colors.length] }
+                ]} 
+              />
+              <Text style={styles.legendText}>
+                {item.x}: {percentage}%
+              </Text>
+            </View>
+          );
+        })}
       </View>
-
-      <ThemedView style={styles.legend}>
-        {chartData.map((item, index) => (
-          <ThemedView key={item.x} style={styles.legendItem}>
-            <View 
-              style={[
-                styles.legendColor, 
-                { backgroundColor: colors[index % colors.length] }
-              ]} 
-            />
-            <ThemedText style={styles.legendText}>
-              {item.x}: {item.percentage}%
-            </ThemedText>
-          </ThemedView>
-        ))}
-      </ThemedView>
-    </ThemedView>
+    </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
-    margin: 8,
-    borderRadius: 12,
-    backgroundColor: 'rgba(0,0,0,0.05)',
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
   },
   title: {
+    fontSize: 18,
+    fontWeight: 'bold',
     textAlign: 'center',
-    marginBottom: 16,
+    marginBottom: 20,
+    color: '#333',
   },
-  chartContainer: {
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  legend: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  legendContainer: {
+    flex: 1,
     justifyContent: 'center',
-    gap: 8,
   },
   legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 2,
+    marginVertical: 8,
   },
   legendColor: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    marginRight: 6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    marginRight: 10,
   },
   legendText: {
-    fontSize: 12,
-  },
-  emptyState: {
-    alignItems: 'center',
-    padding: 32,
+    fontSize: 16,
+    color: '#666',
   },
 });

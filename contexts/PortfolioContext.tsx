@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useReducer, useEffect } from 'react';
 import { DatabaseManager } from '../utils/database';
 import { StockService } from '../services/stockService';
@@ -58,7 +57,7 @@ const portfolioReducer = (state: PortfolioState, action: PortfolioAction): Portf
     case 'UPDATE_HOLDING':
       return {
         ...state,
-        holdings: state.holdings.map(h => 
+        holdings: state.holdings.map(h =>
           h.symbol === action.payload.symbol ? action.payload : h
         ),
       };
@@ -127,7 +126,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           );
           totalValueTWD += valueInTWD;
 
-          const changePercent = holding.purchasePrice 
+          const changePercent = holding.purchasePrice
             ? ((stockPrice.price - holding.purchasePrice) / holding.purchasePrice) * 100
             : 0;
 
@@ -219,6 +218,34 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const setUser = (user: any) => {
     dispatch({ type: 'SET_USER', payload: user });
   };
+
+  // Initialize with current user
+  useEffect(() => {
+    const setupUser = async () => {
+      try {
+        // Test API connection first
+        const isConnected = await DatabaseManager.testConnection();
+        if (!isConnected) {
+          console.error('API server not available');
+          return;
+        }
+
+        // TODO: Get actual user from Replit Auth
+        // For now, use demo user
+        const demoUser = await DatabaseManager.createOrGetUser(
+          'demo-user',
+          'Demo User',
+          'demo@example.com'
+        );
+        setUser(demoUser);
+        await loadUserHoldings(demoUser.id);
+      } catch (error) {
+        console.error('User setup error:', error);
+      }
+    };
+
+    setupUser();
+  }, []);
 
   // Auto-refresh prices every 15 minutes
   useEffect(() => {

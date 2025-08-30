@@ -1,161 +1,104 @@
-
 import React from 'react';
-import { View, StyleSheet, Dimensions, ScrollView } from 'react-native';
-import { VictoryBar, VictoryChart, VictoryAxis, VictoryContainer } from 'victory-native';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+import { View, StyleSheet, Dimensions, Text, ScrollView } from 'react-native';
 
-interface Holding {
-  symbol: string;
-  valueInTWD: number;
-  changePercent?: number;
-  currentPrice?: number;
-  currency?: string;
+interface BarChartData {
+  x: string;
+  y: number;
 }
 
 interface HoldingsBarChartProps {
-  holdings: Holding[];
+  data: BarChartData[];
+  width?: number;
+  height?: number;
 }
 
-const { width } = Dimensions.get('window');
+const { width: screenWidth } = Dimensions.get('window');
 
-export const HoldingsBarChart: React.FC<HoldingsBarChartProps> = ({ holdings }) => {
-  const chartWidth = Math.max(width - 40, holdings?.length * 60 || 300);
-  if (!holdings.length) {
-    return (
-      <ThemedView style={styles.container}>
-        <ThemedText type="subtitle" style={styles.title}>
-          Holdings Value (TWD)
-        </ThemedText>
-        <ThemedView style={styles.emptyState}>
-          <ThemedText>No holdings to display</ThemedText>
-        </ThemedView>
-      </ThemedView>
-    );
-  }
-
-  const chartData = holdings
-    .filter(holding => holding.valueInTWD > 0)
-    .map((holding) => ({
-      x: holding.symbol,
-      y: holding.valueInTWD,
-      fill: (holding.changePercent || 0) >= 0 ? '#00B894' : '#E17055',
-    }))
-    .sort((a, b) => b.y - a.y);
-
-  const maxValue = Math.max(...chartData.map(d => d.y));
-  const chartHeight = 250;
+export default function HoldingsBarChart({ 
+  data, 
+  width = screenWidth - 40, 
+  height = 300 
+}: HoldingsBarChartProps) {
+  const maxValue = Math.max(...data.map(item => item.y));
 
   return (
-    <ThemedView style={styles.container}>
-      <ThemedText type="subtitle" style={styles.title}>
-        Holdings Value (TWD)
-      </ThemedText>
-      
+    <View style={[styles.container, { width, height }]}>
+      <Text style={styles.title}>Holdings Value</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <View style={styles.chartContainer}>
-          <VictoryChart
-            width={Math.max(chartWidth, chartData.length * 80)}
-            height={chartHeight}
-            padding={{ left: 60, top: 20, right: 40, bottom: 60 }}
-            domainPadding={{ x: 20 }}
-            containerComponent={<VictoryContainer responsive={false} />}
-          >
-            <VictoryAxis 
-              dependentAxis
-              tickFormat={(value) => `₹${(value / 1000).toFixed(0)}k`}
-              style={{
-                tickLabels: { fontSize: 12, fill: '#666' },
-                grid: { stroke: '#e0e0e0', strokeWidth: 1 },
-              }}
-            />
-            <VictoryAxis 
-              style={{
-                tickLabels: { fontSize: 10, fill: '#666', angle: -45 },
-                axis: { stroke: '#e0e0e0', strokeWidth: 1 },
-              }}
-            />
-            <VictoryBar
-              data={chartData}
-              style={{
-                data: { fill: ({ datum }) => datum.fill }
-              }}
-              animate={{
-                duration: 1000,
-                onLoad: { duration: 500 }
-              }}
-            />
-          </VictoryChart>
+          {data.map((item, index) => {
+            const barHeight = (item.y / maxValue) * (height - 100);
+            return (
+              <View key={item.x} style={styles.barContainer}>
+                <Text style={styles.valueText}>
+                  ${item.y.toFixed(0)}
+                </Text>
+                <View 
+                  style={[
+                    styles.bar, 
+                    { 
+                      height: barHeight,
+                      backgroundColor: `hsl(${(index * 60) % 360}, 70%, 60%)`
+                    }
+                  ]} 
+                />
+                <Text style={styles.labelText}>{item.x}</Text>
+              </View>
+            );
+          })}
         </View>
       </ScrollView>
-
-      <ThemedView style={styles.summary}>
-        {chartData.map((item) => {
-          const holding = holdings.find(h => h.symbol === item.x);
-          return (
-            <ThemedView key={item.x} style={styles.summaryItem}>
-              <ThemedText style={styles.symbolText}>{item.x}</ThemedText>
-              <ThemedText style={styles.valueText}>
-                ₹{item.y.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-              </ThemedText>
-              {holding?.changePercent !== undefined && (
-                <ThemedText 
-                  style={[
-                    styles.changeText,
-                    { color: holding.changePercent >= 0 ? '#00B894' : '#E17055' }
-                  ]}
-                >
-                  {holding.changePercent >= 0 ? '+' : ''}{holding.changePercent.toFixed(2)}%
-                </ThemedText>
-              )}
-            </ThemedView>
-          );
-        })}
-      </ThemedView>
-    </ThemedView>
+    </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
-    margin: 8,
-    borderRadius: 12,
-    backgroundColor: 'rgba(0,0,0,0.05)',
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
   },
   title: {
+    fontSize: 18,
+    fontWeight: 'bold',
     textAlign: 'center',
-    marginBottom: 16,
+    marginBottom: 20,
+    color: '#333',
   },
   chartContainer: {
-    alignItems: 'center',
-  },
-  summary: {
-    marginTop: 16,
-    gap: 8,
-  },
-  summaryItem: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 4,
+    alignItems: 'flex-end',
+    paddingBottom: 20,
   },
-  symbolText: {
-    fontWeight: '600',
-    flex: 1,
+  barContainer: {
+    alignItems: 'center',
+    marginHorizontal: 10,
+    minWidth: 60,
+  },
+  bar: {
+    width: 40,
+    backgroundColor: '#4ECDC4',
+    borderRadius: 4,
+    minHeight: 10,
   },
   valueText: {
-    flex: 2,
-    textAlign: 'right',
-    marginRight: 16,
-  },
-  changeText: {
-    flex: 1,
-    textAlign: 'right',
+    fontSize: 12,
     fontWeight: '600',
+    color: '#333',
+    marginBottom: 5,
   },
-  emptyState: {
-    alignItems: 'center',
-    padding: 32,
+  labelText: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 8,
+    textAlign: 'center',
   },
 });

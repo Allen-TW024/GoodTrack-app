@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { ScrollView, StyleSheet, RefreshControl, TouchableOpacity } from 'react-native';
 import { ThemedText } from '@/components/ThemedText';
@@ -31,7 +30,7 @@ export default function HomeScreen() {
   };
 
   return (
-    <ScrollView 
+    <ScrollView
       style={styles.container}
       refreshControl={
         <RefreshControl refreshing={isLoading} onRefresh={refreshPrices} />
@@ -60,13 +59,13 @@ export default function HomeScreen() {
 
       {holdings.length > 0 && (
         <>
-          <PortfolioPieChart 
-            holdings={holdings} 
-            totalValue={totalValueTWD} 
+          <PortfolioPieChart
+            holdings={holdings}
+            totalValue={totalValueTWD}
           />
-          
+
           <HoldingsBarChart holdings={holdings} />
-          
+
           <ThemedView style={styles.holdingsCard}>
             <ThemedText type="subtitle" style={styles.cardTitle}>
               Holdings Details
@@ -79,7 +78,7 @@ export default function HomeScreen() {
                     {holding.quantity} shares
                   </ThemedText>
                 </ThemedView>
-                
+
                 <ThemedView style={styles.holdingDetails}>
                   <ThemedView style={styles.priceRow}>
                     <ThemedText style={styles.label}>Current:</ThemedText>
@@ -87,18 +86,18 @@ export default function HomeScreen() {
                       {holding.currentPrice?.toFixed(2)} {holding.currency}
                     </ThemedText>
                   </ThemedView>
-                  
+
                   <ThemedView style={styles.priceRow}>
                     <ThemedText style={styles.label}>Value (TWD):</ThemedText>
                     <ThemedText style={styles.value}>
                       {formatCurrency(holding.valueInTWD || 0)}
                     </ThemedText>
                   </ThemedView>
-                  
+
                   {holding.changePercent !== undefined && (
                     <ThemedView style={styles.priceRow}>
                       <ThemedText style={styles.label}>Change:</ThemedText>
-                      <ThemedText 
+                      <ThemedText
                         style={[
                           styles.change,
                           { color: holding.changePercent >= 0 ? '#00B894' : '#E17055' }
@@ -124,14 +123,19 @@ export default function HomeScreen() {
         </ThemedView>
       )}
 
-      <TouchableOpacity 
-        style={styles.refreshButton} 
+      <TouchableOpacity
+        style={styles.refreshButton}
         onPress={refreshPrices}
         disabled={isLoading}
       >
         <ThemedText style={styles.refreshButtonText}>
           {isLoading ? 'Refreshing...' : 'Refresh Prices'}
         </ThemedText>
+      </TouchableOpacity>
+
+      {/* Placeholder for FAB, actual navigation will be handled in the tab navigator */}
+      <TouchableOpacity style={styles.fab} onPress={() => { /* Navigate to Add Transaction */ }}>
+        <ThemedText style={styles.fabText}>+</ThemedText>
       </TouchableOpacity>
     </ScrollView>
   );
@@ -254,6 +258,28 @@ const styles = StyleSheet.create({
   },
   refreshButtonText: {
     color: 'white',
+    fontSize: 16,
     fontWeight: '600',
+  },
+  fab: {
+    position: 'absolute',
+    right: 20,
+    bottom: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#007AFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 8,
+  },
+  fabText: {
+    color: 'white',
+    fontSize: 24,
+    fontWeight: 'bold',
   },
 });

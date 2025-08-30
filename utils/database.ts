@@ -1,16 +1,18 @@
-// Client-side database service - no direct PostgreSQL connection
-// This will communicate with a backend API instead
 
-export interface User {
+// Frontend Database utility for React Native app
+// This connects to the backend API instead of directly to PostgreSQL
+
+const API_BASE_URL = 'http://localhost:3001';
+
+interface User {
   id: number;
   replit_user_id: string;
   username: string;
   email: string;
   created_at: Date;
-  updated_at: Date;
 }
 
-export interface Holding {
+interface Holding {
   id: number;
   user_id: number;
   symbol: string;
@@ -18,225 +20,135 @@ export interface Holding {
   purchase_price: number;
   purchase_date: Date;
   created_at: Date;
-  updated_at: Date;
 }
 
-export interface StockPrice {
-  id: number;
+interface StockPrice {
   symbol: string;
-  price: number;
+  price: string;
   currency: string;
-  last_updated: Date;
 }
 
-export interface ExchangeRate {
-  id: number;
+interface ExchangeRate {
   from_currency: string;
   to_currency: string;
-  rate: number;
-  last_updated: Date;
+  rate: string;
 }
 
-// For now, we'll use mock data until you set up a proper backend API
 export class DatabaseManager {
-  // Mock data for development
-  private static mockUsers: User[] = [
-    {
-      id: 1,
-      replit_user_id: 'demo-user',
-      username: 'Demo User',
-      email: 'demo@example.com',
-      created_at: new Date(),
-      updated_at: new Date()
-    }
-  ];
-
-  private static mockHoldings: Holding[] = [
-    {
-      id: 1,
-      user_id: 1,
-      symbol: 'AAPL',
-      quantity: 10,
-      purchase_price: 150.00,
-      purchase_date: new Date('2024-01-01'),
-      created_at: new Date(),
-      updated_at: new Date()
-    },
-    {
-      id: 2,
-      user_id: 1,
-      symbol: '2330.TW',
-      quantity: 1000,
-      purchase_price: 500.00,
-      purchase_date: new Date('2024-01-15'),
-      created_at: new Date(),
-      updated_at: new Date()
-    },
-    {
-      id: 3,
-      user_id: 1,
-      symbol: 'GOOGL',
-      quantity: 5,
-      purchase_price: 2500.00,
-      purchase_date: new Date('2024-02-01'),
-      created_at: new Date(),
-      updated_at: new Date()
-    },
-    {
-      id: 4,
-      user_id: 1,
-      symbol: 'TSLA',
-      quantity: 15,
-      purchase_price: 800.00,
-      purchase_date: new Date('2024-02-15'),
-      created_at: new Date(),
-      updated_at: new Date()
-    }
-  ];
-
   // User methods
   static async createOrGetUser(replitUserId: string, username: string, email: string): Promise<User> {
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 100));
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/users`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          replit_user_id: replitUserId,
+          username,
+          email,
+        }),
+      });
 
-    let user = this.mockUsers.find(u => u.replit_user_id === replitUserId);
-    if (!user) {
-      user = {
-        id: this.mockUsers.length + 1,
-        replit_user_id: replitUserId,
-        username,
-        email,
-        created_at: new Date(),
-        updated_at: new Date()
-      };
-      this.mockUsers.push(user);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error creating/getting user:', error);
+      throw error;
     }
-    return user;
   }
 
   static async getUserByReplitId(replitUserId: string): Promise<User | null> {
-    await new Promise(resolve => setTimeout(resolve, 50));
-    return this.mockUsers.find(u => u.replit_user_id === replitUserId) || null;
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/users/${replitUserId}`);
+      
+      if (response.status === 404) {
+        return null;
+      }
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error getting user:', error);
+      throw error;
+    }
   }
 
-  static async getUserById(userId: number): Promise<User | null> {
-    await new Promise(resolve => setTimeout(resolve, 50));
-    return this.mockUsers.find(u => u.id === userId) || null;
-  }
-
-  // Holdings methods
   static async getUserHoldings(userId: number): Promise<Holding[]> {
-    await new Promise(resolve => setTimeout(resolve, 100));
-    return this.mockHoldings.filter(h => h.user_id === userId);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/users/${userId}/holdings`);
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error getting user holdings:', error);
+      throw error;
+    }
   }
 
   static async addHolding(userId: number, symbol: string, quantity: number, purchasePrice?: number): Promise<Holding> {
-    await new Promise(resolve => setTimeout(resolve, 100));
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/users/${userId}/holdings`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          symbol,
+          quantity,
+          purchase_price: purchasePrice,
+        }),
+      });
 
-    const newHolding: Holding = {
-      id: this.mockHoldings.length + 1,
-      user_id: userId,
-      symbol,
-      quantity,
-      purchase_price: purchasePrice || 0,
-      purchase_date: new Date(),
-      created_at: new Date(),
-      updated_at: new Date()
-    };
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
 
-    this.mockHoldings.push(newHolding);
-    return newHolding;
-  }
-
-  static async upsertHolding(userId: number, symbol: string, quantity: number, purchasePrice?: number): Promise<Holding> {
-    await new Promise(resolve => setTimeout(resolve, 100));
-
-    const existingIndex = this.mockHoldings.findIndex(h => h.user_id === userId && h.symbol === symbol);
-
-    if (existingIndex !== -1) {
-      const existing = this.mockHoldings[existingIndex];
-      const totalQuantity = existing.quantity + quantity;
-      const avgPrice = purchasePrice 
-        ? ((existing.quantity * existing.purchase_price) + (quantity * purchasePrice)) / totalQuantity
-        : existing.purchase_price;
-
-      this.mockHoldings[existingIndex] = {
-        ...existing,
-        quantity: totalQuantity,
-        purchase_price: avgPrice,
-        updated_at: new Date()
-      };
-
-      return this.mockHoldings[existingIndex];
-    } else {
-      return await this.addHolding(userId, symbol, quantity, purchasePrice);
+      return await response.json();
+    } catch (error) {
+      console.error('Error adding holding:', error);
+      throw error;
     }
   }
 
-  static async updateHolding(holdingId: number, quantity: number, purchasePrice?: number): Promise<Holding> {
-    await new Promise(resolve => setTimeout(resolve, 100));
-
-    const index = this.mockHoldings.findIndex(h => h.id === holdingId);
-    if (index === -1) {
-      throw new Error('Holding not found');
-    }
-
-    this.mockHoldings[index] = {
-      ...this.mockHoldings[index],
-      quantity,
-      purchase_price: purchasePrice || this.mockHoldings[index].purchase_price,
-      updated_at: new Date()
-    };
-
-    return this.mockHoldings[index];
-  }
-
-  static async deleteHolding(userId: number, symbol: string): Promise<void> {
-    await new Promise(resolve => setTimeout(resolve, 100));
-
-    const index = this.mockHoldings.findIndex(h => h.user_id === userId && h.symbol === symbol);
-    if (index !== -1) {
-      this.mockHoldings.splice(index, 1);
-    }
-  }
-
-  static async clearUserHoldings(userId: number): Promise<void> {
-    await new Promise(resolve => setTimeout(resolve, 100));
-
-    this.mockHoldings = this.mockHoldings.filter(h => h.user_id !== userId);
-  }
-
-  // Stock price caching methods (mock implementation)
-  static async cacheStockPrice(symbol: string, price: number, currency: string): Promise<void> {
-    await new Promise(resolve => setTimeout(resolve, 50));
-    // Mock implementation - in real app this would cache to backend
-  }
-
+  // Cache methods (these would typically be handled by the backend, but keeping for compatibility)
   static async getCachedStockPrice(symbol: string): Promise<StockPrice | null> {
-    await new Promise(resolve => setTimeout(resolve, 50));
-    // Mock implementation - return null to force fresh API calls
+    // For now, return null to always fetch fresh data
+    // In production, you might want to implement client-side caching
     return null;
   }
 
-  // Exchange rate methods (mock implementation)
-  static async cacheExchangeRate(fromCurrency: string, toCurrency: string, rate: number): Promise<void> {
-    await new Promise(resolve => setTimeout(resolve, 50));
-    // Mock implementation
+  static async cacheStockPrice(symbol: string, price: number, currency: string): Promise<void> {
+    // For frontend, we don't need to implement caching
+    // This would be handled by the backend API
   }
 
   static async getCachedExchangeRate(fromCurrency: string, toCurrency: string): Promise<ExchangeRate | null> {
-    await new Promise(resolve => setTimeout(resolve, 50));
-    // Mock implementation - return null to force fresh API calls
+    // For now, return null to always fetch fresh data
     return null;
   }
 
-  // Utility methods
-  static async testConnection(): Promise<boolean> {
-    await new Promise(resolve => setTimeout(resolve, 100));
-    return true; // Mock always returns true
+  static async cacheExchangeRate(fromCurrency: string, toCurrency: string, rate: number): Promise<void> {
+    // For frontend, we don't need to implement caching
+    // This would be handled by the backend API
   }
 
-  static async closePool(): Promise<void> {
-    // Mock implementation - nothing to close
+  static async testConnection(): Promise<boolean> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/test-db`);
+      return response.ok;
+    } catch (error) {
+      console.error('Connection test failed:', error);
+      return false;
+    }
   }
 }
