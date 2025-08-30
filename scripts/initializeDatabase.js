@@ -1,7 +1,7 @@
 
-const { Pool } = require('pg');
 const fs = require('fs');
 const path = require('path');
+const { ServerDatabaseManager } = require('../server/database');
 
 // Database connection configuration
 const getDatabaseConfig = () => {

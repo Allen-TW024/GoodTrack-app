@@ -1,205 +1,242 @@
-
-import axios from 'axios';
-
-// Replit Database configuration
-const getDatabaseURL = () => {
-  const replitDbUrl = process.env.REPLIT_DB_URL;
-  if (!replitDbUrl) {
-    throw new Error('REPLIT_DB_URL environment variable is not set');
-  }
-  return replitDbUrl;
-};
+// Client-side database service - no direct PostgreSQL connection
+// This will communicate with a backend API instead
 
 export interface User {
-  id: string;
-  name: string;
+  id: number;
+  replit_user_id: string;
+  username: string;
   email: string;
-  created_at: string;
+  created_at: Date;
+  updated_at: Date;
 }
 
 export interface Holding {
-  id: string;
-  user_id: string;
+  id: number;
+  user_id: number;
   symbol: string;
-  shares: number;
-  average_cost: number;
-  market: 'US' | 'TW';
-  created_at: string;
+  quantity: number;
+  purchase_price: number;
+  purchase_date: Date;
+  created_at: Date;
+  updated_at: Date;
 }
 
 export interface StockPrice {
+  id: number;
   symbol: string;
   price: number;
   currency: string;
-  last_updated: string;
+  last_updated: Date;
 }
 
+export interface ExchangeRate {
+  id: number;
+  from_currency: string;
+  to_currency: string;
+  rate: number;
+  last_updated: Date;
+}
+
+// For now, we'll use mock data until you set up a proper backend API
 export class DatabaseManager {
-  private static dbUrl = getDatabaseURL();
+  // Mock data for development
+  private static mockUsers: User[] = [
+    {
+      id: 1,
+      replit_user_id: 'demo-user',
+      username: 'Demo User',
+      email: 'demo@example.com',
+      created_at: new Date(),
+      updated_at: new Date()
+    }
+  ];
+
+  private static mockHoldings: Holding[] = [
+    {
+      id: 1,
+      user_id: 1,
+      symbol: 'AAPL',
+      quantity: 10,
+      purchase_price: 150.00,
+      purchase_date: new Date('2024-01-01'),
+      created_at: new Date(),
+      updated_at: new Date()
+    },
+    {
+      id: 2,
+      user_id: 1,
+      symbol: '2330.TW',
+      quantity: 1000,
+      purchase_price: 500.00,
+      purchase_date: new Date('2024-01-15'),
+      created_at: new Date(),
+      updated_at: new Date()
+    },
+    {
+      id: 3,
+      user_id: 1,
+      symbol: 'GOOGL',
+      quantity: 5,
+      purchase_price: 2500.00,
+      purchase_date: new Date('2024-02-01'),
+      created_at: new Date(),
+      updated_at: new Date()
+    },
+    {
+      id: 4,
+      user_id: 1,
+      symbol: 'TSLA',
+      quantity: 15,
+      purchase_price: 800.00,
+      purchase_date: new Date('2024-02-15'),
+      created_at: new Date(),
+      updated_at: new Date()
+    }
+  ];
 
   // User methods
-  static async createOrGetUser(userId: string, name: string, email: string): Promise<User> {
-    try {
-      // Try to get existing user first
-      const existingUser = await this.getUser(userId);
-      if (existingUser) {
-        return existingUser;
-      }
+  static async createOrGetUser(replitUserId: string, username: string, email: string): Promise<User> {
+    // Simulate API delay
+    await new Promise(resolve => setTimeout(resolve, 100));
 
-      // Create new user
-      const user: User = {
-        id: userId,
-        name,
+    let user = this.mockUsers.find(u => u.replit_user_id === replitUserId);
+    if (!user) {
+      user = {
+        id: this.mockUsers.length + 1,
+        replit_user_id: replitUserId,
+        username,
         email,
-        created_at: new Date().toISOString()
+        created_at: new Date(),
+        updated_at: new Date()
       };
-
-      await axios.post(`${this.dbUrl}/users:${userId}`, user);
-      return user;
-    } catch (error) {
-      console.error('Error creating/getting user:', error);
-      throw error;
+      this.mockUsers.push(user);
     }
+    return user;
   }
 
-  static async getUser(userId: string): Promise<User | null> {
-    try {
-      const response = await axios.get(`${this.dbUrl}/users:${userId}`);
-      return response.data;
-    } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 404) {
-        return null;
-      }
-      throw error;
-    }
+  static async getUserByReplitId(replitUserId: string): Promise<User | null> {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    return this.mockUsers.find(u => u.replit_user_id === replitUserId) || null;
+  }
+
+  static async getUserById(userId: number): Promise<User | null> {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    return this.mockUsers.find(u => u.id === userId) || null;
   }
 
   // Holdings methods
-  static async getUserHoldings(userId: string): Promise<Holding[]> {
-    try {
-      const response = await axios.get(`${this.dbUrl}/holdings:${userId}`);
-      return response.data || [];
-    } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 404) {
-        return [];
-      }
-      throw error;
-    }
+  static async getUserHoldings(userId: number): Promise<Holding[]> {
+    await new Promise(resolve => setTimeout(resolve, 100));
+    return this.mockHoldings.filter(h => h.user_id === userId);
   }
 
-  static async addHolding(holding: Omit<Holding, 'id' | 'created_at'>): Promise<Holding> {
-    try {
-      const newHolding: Holding = {
-        ...holding,
-        id: `${holding.user_id}:${holding.symbol}:${Date.now()}`,
-        created_at: new Date().toISOString()
+  static async addHolding(userId: number, symbol: string, quantity: number, purchasePrice?: number): Promise<Holding> {
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    const newHolding: Holding = {
+      id: this.mockHoldings.length + 1,
+      user_id: userId,
+      symbol,
+      quantity,
+      purchase_price: purchasePrice || 0,
+      purchase_date: new Date(),
+      created_at: new Date(),
+      updated_at: new Date()
+    };
+
+    this.mockHoldings.push(newHolding);
+    return newHolding;
+  }
+
+  static async upsertHolding(userId: number, symbol: string, quantity: number, purchasePrice?: number): Promise<Holding> {
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    const existingIndex = this.mockHoldings.findIndex(h => h.user_id === userId && h.symbol === symbol);
+
+    if (existingIndex !== -1) {
+      const existing = this.mockHoldings[existingIndex];
+      const totalQuantity = existing.quantity + quantity;
+      const avgPrice = purchasePrice 
+        ? ((existing.quantity * existing.purchase_price) + (quantity * purchasePrice)) / totalQuantity
+        : existing.purchase_price;
+
+      this.mockHoldings[existingIndex] = {
+        ...existing,
+        quantity: totalQuantity,
+        purchase_price: avgPrice,
+        updated_at: new Date()
       };
 
-      await axios.post(`${this.dbUrl}/holding:${newHolding.id}`, newHolding);
-      return newHolding;
-    } catch (error) {
-      console.error('Error adding holding:', error);
-      throw error;
+      return this.mockHoldings[existingIndex];
+    } else {
+      return await this.addHolding(userId, symbol, quantity, purchasePrice);
     }
   }
 
-  static async updateHolding(holdingId: string, updates: Partial<Holding>): Promise<void> {
-    try {
-      await axios.patch(`${this.dbUrl}/holding:${holdingId}`, updates);
-    } catch (error) {
-      console.error('Error updating holding:', error);
-      throw error;
+  static async updateHolding(holdingId: number, quantity: number, purchasePrice?: number): Promise<Holding> {
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    const index = this.mockHoldings.findIndex(h => h.id === holdingId);
+    if (index === -1) {
+      throw new Error('Holding not found');
+    }
+
+    this.mockHoldings[index] = {
+      ...this.mockHoldings[index],
+      quantity,
+      purchase_price: purchasePrice || this.mockHoldings[index].purchase_price,
+      updated_at: new Date()
+    };
+
+    return this.mockHoldings[index];
+  }
+
+  static async deleteHolding(userId: number, symbol: string): Promise<void> {
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    const index = this.mockHoldings.findIndex(h => h.user_id === userId && h.symbol === symbol);
+    if (index !== -1) {
+      this.mockHoldings.splice(index, 1);
     }
   }
 
-  static async deleteHolding(holdingId: string): Promise<void> {
-    try {
-      await axios.delete(`${this.dbUrl}/holding:${holdingId}`);
-    } catch (error) {
-      console.error('Error deleting holding:', error);
-      throw error;
-    }
+  static async clearUserHoldings(userId: number): Promise<void> {
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    this.mockHoldings = this.mockHoldings.filter(h => h.user_id !== userId);
   }
 
-  // Stock price caching methods
+  // Stock price caching methods (mock implementation)
   static async cacheStockPrice(symbol: string, price: number, currency: string): Promise<void> {
-    try {
-      const stockPrice: StockPrice = {
-        symbol,
-        price,
-        currency,
-        last_updated: new Date().toISOString()
-      };
-
-      await axios.post(`${this.dbUrl}/price:${symbol}`, stockPrice);
-    } catch (error) {
-      console.error('Error caching stock price:', error);
-      throw error;
-    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+    // Mock implementation - in real app this would cache to backend
   }
 
   static async getCachedStockPrice(symbol: string): Promise<StockPrice | null> {
-    try {
-      const response = await axios.get(`${this.dbUrl}/price:${symbol}`);
-      const stockPrice = response.data;
-      
-      // Check if price is fresh (less than 15 minutes old)
-      const lastUpdated = new Date(stockPrice.last_updated);
-      const now = new Date();
-      const timeDiff = now.getTime() - lastUpdated.getTime();
-      const fifteenMinutes = 15 * 60 * 1000;
-
-      if (timeDiff > fifteenMinutes) {
-        return null; // Price is stale
-      }
-
-      return stockPrice;
-    } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 404) {
-        return null;
-      }
-      throw error;
-    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+    // Mock implementation - return null to force fresh API calls
+    return null;
   }
 
-  // Exchange rate methods
+  // Exchange rate methods (mock implementation)
   static async cacheExchangeRate(fromCurrency: string, toCurrency: string, rate: number): Promise<void> {
-    try {
-      const exchangeRate = {
-        from_currency: fromCurrency,
-        to_currency: toCurrency,
-        rate,
-        last_updated: new Date().toISOString()
-      };
-
-      await axios.post(`${this.dbUrl}/exchange:${fromCurrency}:${toCurrency}`, exchangeRate);
-    } catch (error) {
-      console.error('Error caching exchange rate:', error);
-      throw error;
-    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+    // Mock implementation
   }
 
-  static async getCachedExchangeRate(fromCurrency: string, toCurrency: string) {
-    try {
-      const response = await axios.get(`${this.dbUrl}/exchange:${fromCurrency}:${toCurrency}`);
-      const exchangeRate = response.data;
-      
-      // Check if rate is fresh (less than 1 hour old)
-      const lastUpdated = new Date(exchangeRate.last_updated);
-      const now = new Date();
-      const timeDiff = now.getTime() - lastUpdated.getTime();
-      const oneHour = 60 * 60 * 1000;
+  static async getCachedExchangeRate(fromCurrency: string, toCurrency: string): Promise<ExchangeRate | null> {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    // Mock implementation - return null to force fresh API calls
+    return null;
+  }
 
-      if (timeDiff > oneHour) {
-        return null; // Rate is stale
-      }
+  // Utility methods
+  static async testConnection(): Promise<boolean> {
+    await new Promise(resolve => setTimeout(resolve, 100));
+    return true; // Mock always returns true
+  }
 
-      return exchangeRate;
-    } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 404) {
-        return null;
-      }
-      throw error;
-    }
+  static async closePool(): Promise<void> {
+    // Mock implementation - nothing to close
   }
 }
