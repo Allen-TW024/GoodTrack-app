@@ -166,4 +166,7 @@ class ServerDatabaseManager {
   }
 }
 
+// Add query method for direct pool usage
+pool.query = pool.query.bind(pool);
+
 module.exports = { ServerDatabaseManager, pool };

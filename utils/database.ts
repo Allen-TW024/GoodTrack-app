@@ -2,9 +2,7 @@
 // Database utility for React Native client
 // This will communicate with the server API instead of directly with PostgreSQL
 
-const API_BASE_URL = process.env.NODE_ENV === 'development' 
-  ? 'http://localhost:3001' 
-  : 'https://your-repl-domain.replit.dev';
+const API_BASE_URL = 'http://localhost:3001';
 
 export interface User {
   id: string;

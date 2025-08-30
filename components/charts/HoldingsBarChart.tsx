@@ -1,107 +1,81 @@
-
 import React from 'react';
-import { View, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { ThemedText } from '@/components/ThemedText';
 
-interface BarChartData {
-  symbol: string;
-  value: number;
-  label: string;
-}
-
 interface HoldingsBarChartProps {
-  data: BarChartData[];
+  data: Array<{
+    symbol: string;
+    value: number;
+    quantity: number;
+  }>;
 }
 
-export const HoldingsBarChart: React.FC<HoldingsBarChartProps> = ({ data }) => {
-  const maxValue = Math.max(...data.map(item => item.value), 1);
-
-  if (data.length === 0) {
-    return (
-      <View style={styles.container}>
-        <ThemedText style={styles.emptyText}>No data to display</ThemedText>
-      </View>
-    );
-  }
+export default function HoldingsBarChart({ data }: HoldingsBarChartProps) {
+  const maxValue = Math.max(...data.map(item => item.value));
 
   return (
     <View style={styles.container}>
-      <ThemedText type="subtitle" style={styles.title}>
-        Holdings Value
-      </ThemedText>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={styles.chartContainer}>
-          {data.map((item, index) => {
-            const barHeight = Math.max((item.value / maxValue) * 150, 10);
-            return (
-              <View key={item.symbol} style={styles.barContainer}>
-                <View style={styles.barWrapper}>
-                  <View 
-                    style={[
-                      styles.bar, 
-                      { 
-                        height: barHeight,
-                        backgroundColor: `hsl(${index * 60}, 70%, 50%)`
-                      }
-                    ]} 
-                  />
-                </View>
-                <ThemedText style={styles.barLabel}>{item.symbol}</ThemedText>
-                <ThemedText style={styles.barValue}>{item.label}</ThemedText>
-              </View>
-            );
-          })}
+      <ThemedText style={styles.title}>Holdings Value</ThemedText>
+      {data.map((item, index) => (
+        <View key={item.symbol} style={styles.item}>
+          <ThemedText style={styles.symbol}>{item.symbol}</ThemedText>
+          <View style={styles.barContainer}>
+            <View 
+              style={[
+                styles.bar, 
+                { 
+                  width: `${(item.value / maxValue) * 100}%`,
+                  backgroundColor: getColor(index)
+                }
+              ]} 
+            />
+          </View>
+          <ThemedText style={styles.value}>${item.value.toFixed(2)}</ThemedText>
         </View>
-      </ScrollView>
+      ))}
     </View>
   );
-};
+}
+
+function getColor(index: number): string {
+  const colors = ['#007AFF', '#34C759', '#FF9500', '#FF3B30', '#AF52DE', '#FF2D92'];
+  return colors[index % colors.length];
+}
 
 const styles = StyleSheet.create({
   container: {
     padding: 16,
     backgroundColor: 'white',
     borderRadius: 12,
-    marginVertical: 8,
+    margin: 16,
   },
   title: {
-    textAlign: 'center',
+    fontSize: 18,
+    fontWeight: 'bold',
     marginBottom: 16,
+    textAlign: 'center',
   },
-  chartContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 16,
-    paddingHorizontal: 8,
+  item: {
+    marginBottom: 12,
+  },
+  symbol: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 4,
   },
   barContainer: {
-    alignItems: 'center',
-    minWidth: 60,
-  },
-  barWrapper: {
-    height: 150,
-    justifyContent: 'flex-end',
-    alignItems: 'center',
+    height: 20,
+    backgroundColor: '#f0f0f0',
+    borderRadius: 10,
+    marginBottom: 4,
   },
   bar: {
-    width: 24,
-    borderRadius: 4,
-    minHeight: 10,
+    height: '100%',
+    borderRadius: 10,
   },
-  barLabel: {
+  value: {
     fontSize: 12,
-    fontWeight: '600',
-    marginTop: 8,
-    textAlign: 'center',
-  },
-  barValue: {
-    fontSize: 10,
-    opacity: 0.7,
-    marginTop: 4,
-    textAlign: 'center',
-  },
-  emptyText: {
-    textAlign: 'center',
-    opacity: 0.6,
+    color: '#666',
+    textAlign: 'right',
   },
 });

@@ -1,81 +1,65 @@
 import React from 'react';
-import { View, StyleSheet, Dimensions } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { ThemedText } from '@/components/ThemedText';
 
-interface PieChartData {
-  symbol: string;
-  value: number;
-  percentage: number;
-}
-
 interface PortfolioPieChartProps {
-  data: PieChartData[];
+  data: Array<{
+    symbol: string;
+    value: number;
+    percentage: number;
+  }>;
 }
 
-export const PortfolioPieChart: React.FC<PortfolioPieChartProps> = ({ data }) => {
-  const colors = ['#007AFF', '#34C759', '#FF9500', '#FF3B30', '#AF52DE', '#00C7BE'];
-
-  if (data.length === 0) {
-    return (
-      <View style={styles.container}>
-        <ThemedText style={styles.emptyText}>No data to display</ThemedText>
-      </View>
-    );
-  }
-
+export default function PortfolioPieChart({ data }: PortfolioPieChartProps) {
   return (
     <View style={styles.container}>
-      <ThemedText type="subtitle" style={styles.title}>
-        Portfolio Allocation
-      </ThemedText>
-      <View style={styles.legendContainer}>
-        {data.map((item, index) => (
-          <View key={item.symbol} style={styles.legendItem}>
-            <View
-              style={[
-                styles.colorBox,
-                { backgroundColor: colors[index % colors.length] }
-              ]}
-            />
-            <ThemedText style={styles.legendText}>
-              {item.symbol}: {item.percentage.toFixed(1)}%
-            </ThemedText>
-          </View>
-        ))}
-      </View>
+      <ThemedText style={styles.title}>Portfolio Distribution</ThemedText>
+      {data.map((item, index) => (
+        <View key={item.symbol} style={styles.item}>
+          <View style={[styles.colorBox, { backgroundColor: getColor(index) }]} />
+          <ThemedText style={styles.symbol}>{item.symbol}</ThemedText>
+          <ThemedText style={styles.percentage}>{item.percentage.toFixed(1)}%</ThemedText>
+        </View>
+      ))}
     </View>
   );
-};
+}
+
+function getColor(index: number): string {
+  const colors = ['#007AFF', '#34C759', '#FF9500', '#FF3B30', '#AF52DE', '#FF2D92'];
+  return colors[index % colors.length];
+}
 
 const styles = StyleSheet.create({
   container: {
     padding: 16,
     backgroundColor: 'white',
     borderRadius: 12,
-    marginVertical: 8,
+    margin: 16,
   },
   title: {
-    textAlign: 'center',
+    fontSize: 18,
+    fontWeight: 'bold',
     marginBottom: 16,
+    textAlign: 'center',
   },
-  legendContainer: {
-    gap: 8,
-  },
-  legendItem: {
+  item: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    paddingVertical: 8,
   },
   colorBox: {
     width: 16,
     height: 16,
     borderRadius: 8,
+    marginRight: 12,
   },
-  legendText: {
-    fontSize: 14,
+  symbol: {
+    flex: 1,
+    fontSize: 16,
   },
-  emptyText: {
-    textAlign: 'center',
-    opacity: 0.6,
+  percentage: {
+    fontSize: 16,
+    fontWeight: '600',
   },
 });

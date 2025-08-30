@@ -1,7 +1,6 @@
-
 const express = require('express');
 const cors = require('cors');
-const db = require('./database');
+const { pool } = require('./database'); // Assuming database.js exports a pool object
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -19,12 +18,12 @@ app.get('/api/health', (req, res) => {
 app.post('/api/users', async (req, res) => {
   try {
     const { replit_user_id, username, email } = req.body;
-    
+
     if (!replit_user_id || !username || !email) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    const result = await db.query(`
+    const result = await pool.query(`
       INSERT INTO users (replit_user_id, username, email, created_at)
       VALUES ($1, $2, $3, NOW())
       ON CONFLICT (replit_user_id) DO UPDATE SET
@@ -43,8 +42,8 @@ app.post('/api/users', async (req, res) => {
 app.get('/api/users/:replitUserId', async (req, res) => {
   try {
     const { replitUserId } = req.params;
-    
-    const result = await db.query(
+
+    const result = await pool.query(
       'SELECT * FROM users WHERE replit_user_id = $1',
       [replitUserId]
     );
@@ -64,13 +63,13 @@ app.get('/api/users/:replitUserId', async (req, res) => {
 app.post('/api/holdings', async (req, res) => {
   try {
     const { user_id, symbol, quantity, purchase_price } = req.body;
-    
+
     if (!user_id || !symbol || !quantity) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
     // Check if holding already exists
-    const existingResult = await db.query(
+    const existingResult = await pool.query(
       'SELECT * FROM holdings WHERE user_id = $1 AND symbol = $2',
       [user_id, symbol]
     );
@@ -80,8 +79,8 @@ app.post('/api/holdings', async (req, res) => {
       // Update existing holding
       const existingHolding = existingResult.rows[0];
       const newQuantity = existingHolding.quantity + quantity;
-      
-      result = await db.query(`
+
+      result = await pool.query(`
         UPDATE holdings 
         SET quantity = $1, updated_at = NOW()
         WHERE user_id = $2 AND symbol = $3
@@ -89,7 +88,7 @@ app.post('/api/holdings', async (req, res) => {
       `, [newQuantity, user_id, symbol]);
     } else {
       // Create new holding
-      result = await db.query(`
+      result = await pool.query(`
         INSERT INTO holdings (user_id, symbol, quantity, purchase_price, created_at, updated_at)
         VALUES ($1, $2, $3, $4, NOW(), NOW())
         RETURNING *
@@ -107,12 +106,12 @@ app.put('/api/holdings/:symbol', async (req, res) => {
   try {
     const { symbol } = req.params;
     const { user_id, quantity, purchase_price } = req.body;
-    
+
     if (!user_id || !quantity) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    const result = await db.query(`
+    const result = await pool.query(`
       UPDATE holdings 
       SET quantity = $1, purchase_price = $2, updated_at = NOW()
       WHERE user_id = $3 AND symbol = $4
@@ -133,8 +132,8 @@ app.put('/api/holdings/:symbol', async (req, res) => {
 app.get('/api/holdings/user/:userId', async (req, res) => {
   try {
     const { userId } = req.params;
-    
-    const result = await db.query(`
+
+    const result = await pool.query(`
       SELECT h.*, sp.price as current_price, sp.currency
       FROM holdings h
       LEFT JOIN stock_prices sp ON h.symbol = sp.symbol
@@ -153,12 +152,12 @@ app.delete('/api/holdings/:symbol', async (req, res) => {
   try {
     const { symbol } = req.params;
     const { user_id } = req.body;
-    
+
     if (!user_id) {
       return res.status(400).json({ error: 'Missing user_id' });
     }
 
-    const result = await db.query(
+    const result = await pool.query(
       'DELETE FROM holdings WHERE user_id = $1 AND symbol = $2 RETURNING *',
       [user_id, symbol]
     );
@@ -178,8 +177,8 @@ app.delete('/api/holdings/:symbol', async (req, res) => {
 app.get('/api/stock-prices/:symbol', async (req, res) => {
   try {
     const { symbol } = req.params;
-    
-    const result = await db.query(
+
+    const result = await pool.query(
       'SELECT * FROM stock_prices WHERE symbol = $1',
       [symbol]
     );
@@ -198,12 +197,12 @@ app.get('/api/stock-prices/:symbol', async (req, res) => {
 app.post('/api/stock-prices', async (req, res) => {
   try {
     const { symbol, price, currency } = req.body;
-    
+
     if (!symbol || !price || !currency) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    const result = await db.query(`
+    const result = await pool.query(`
       INSERT INTO stock_prices (symbol, price, currency, last_updated)
       VALUES ($1, $2, $3, NOW())
       ON CONFLICT (symbol) DO UPDATE SET
