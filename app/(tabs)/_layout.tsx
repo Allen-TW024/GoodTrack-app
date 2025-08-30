@@ -47,7 +47,7 @@ export default function TabLayout() {
         options={{
           title: 'Holdings',
           tabBarIcon: ({ color, focused }) => (
-            <IconSymbol size={28} name={focused ? 'list.bullet' : 'list.bullet'} color={color} />
+            <IconSymbol size={28} name={focused ? 'chart.pie.fill' : 'chart.pie'} color={color} />
           ),
         }}
       />

@@ -67,6 +67,45 @@ app.post('/api/users/:userId/holdings', async (req, res) => {
   }
 });
 
+app.put('/api/users/:userId/holdings/:symbol', async (req, res) => {
+  try {
+    const { quantity, purchase_price } = req.body;
+    const holding = await ServerDatabaseManager.updateHolding(
+      parseInt(req.params.userId),
+      req.params.symbol,
+      quantity,
+      purchase_price
+    );
+    res.json(holding);
+  } catch (error) {
+    console.error('Error updating holding:', error);
+    res.status(500).json({ error: 'Failed to update holding' });
+  }
+});
+
+app.delete('/api/users/:userId/holdings/:symbol', async (req, res) => {
+  try {
+    await ServerDatabaseManager.deleteHolding(
+      parseInt(req.params.userId),
+      req.params.symbol
+    );
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting holding:', error);
+    res.status(500).json({ error: 'Failed to delete holding' });
+  }
+});
+
+app.delete('/api/users/:userId/holdings', async (req, res) => {
+  try {
+    await ServerDatabaseManager.clearUserHoldings(parseInt(req.params.userId));
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error clearing holdings:', error);
+    res.status(500).json({ error: 'Failed to clear holdings' });
+  }
+});
+
 // Database test
 app.get('/api/test-db', async (req, res) => {
   try {

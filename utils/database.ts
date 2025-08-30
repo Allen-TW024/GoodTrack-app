@@ -2,7 +2,9 @@
 // Frontend Database utility for React Native app
 // This connects to the backend API instead of directly to PostgreSQL
 
-const API_BASE_URL = 'http://localhost:3001';
+const API_BASE_URL = typeof window !== 'undefined' 
+  ? `${window.location.protocol}//${window.location.hostname}:3001`
+  : 'http://localhost:3001';
 
 interface User {
   id: number;
@@ -116,6 +118,79 @@ export class DatabaseManager {
       return await response.json();
     } catch (error) {
       console.error('Error adding holding:', error);
+      throw error;
+    }
+  }
+
+  static async upsertHolding(userId: number, symbol: string, quantity: number, purchasePrice?: number): Promise<Holding> {
+    try {
+      // Check if holding exists
+      const holdings = await this.getUserHoldings(userId);
+      const existingHolding = holdings.find(h => h.symbol === symbol);
+      
+      if (existingHolding) {
+        // Update existing holding
+        return await this.updateHolding(userId, symbol, quantity, purchasePrice);
+      } else {
+        // Add new holding
+        return await this.addHolding(userId, symbol, quantity, purchasePrice);
+      }
+    } catch (error) {
+      console.error('Error upserting holding:', error);
+      throw error;
+    }
+  }
+
+  static async updateHolding(userId: number, symbol: string, quantity: number, purchasePrice?: number): Promise<Holding> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/users/${userId}/holdings/${symbol}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          quantity,
+          purchase_price: purchasePrice,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error updating holding:', error);
+      throw error;
+    }
+  }
+
+  static async deleteHolding(userId: number, symbol: string): Promise<void> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/users/${userId}/holdings/${symbol}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+    } catch (error) {
+      console.error('Error deleting holding:', error);
+      throw error;
+    }
+  }
+
+  static async clearUserHoldings(userId: number): Promise<void> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/users/${userId}/holdings`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+    } catch (error) {
+      console.error('Error clearing holdings:', error);
       throw error;
     }
   }
